@@ -1,20 +1,22 @@
-import { type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { auth } from './auth'
 import { request, NotFound } from './api'
 import { Field } from './Field'
+import { FinanceReport, amount, Bars, RiskMatrix } from './Analytics'
 
 type Props = { projectId: string }
 const room = z.object({ id: z.uuid(), name: z.string() })
 const reservation = z.object({ id: z.uuid(), roomId: z.uuid(), startsAt: z.string(), endsAt: z.string() })
 const schedule = z.object({ rooms: z.array(room), reservations: z.array(reservation) })
-const expense = z.object({ id: z.uuid(), category: z.string(), amount: z.number() })
+const expense = z.object({ id: z.uuid(), category: z.string(), amount: z.number(), date: z.iso.date() })
 export const budget = z.object({
   currency: z.literal('TND'), initialAmount: z.number(), spent: z.number(),
   remaining: z.number(), expenses: z.array(expense),
 })
+export type BudgetData = z.infer<typeof budget>
 export const risk = z.object({
   mitigation: z.string(), closed: z.boolean(),
   id: z.uuid(), description: z.string(), probability: z.number(), impact: z.number(), score: z.number(),
@@ -55,7 +57,6 @@ export function Form({ operation, button, children }: {
 }
 
 const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-export const amount = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' DT'
 
 export function Resources({ projectId }: Props) {
   const path = routes.resources.replace('{id}', projectId)
@@ -70,6 +71,15 @@ export function Resources({ projectId }: Props) {
   if (query.isError) return <p role="alert">Impossible de charger les réservations.</p>
   const { rooms, reservations } = query.data
   return <>
+    {reservations.length > 0 && <article>
+      <h2>Heures réservées par salle</h2>
+      <Bars format={value => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' h'}
+        entries={rooms.map(room => ({
+          label: room.name,
+          value: reservations.filter(r => r.roomId === room.id)
+            .reduce((sum, r) => sum + (Date.parse(r.endsAt) - Date.parse(r.startsAt)) / 3600000, 0),
+        }))} />
+    </article>}
     <article>
       <h2>Réserver une salle</h2>
       {rooms.length ? <Form operation={operation} button="Réserver">
@@ -102,14 +112,9 @@ export function Budget({ projectId }: Props) {
     return <CreateBudget path={routes.finance.replace('{id}', projectId)} />
   }
   if (query.isError) return <p role="alert">Budget indisponible pour ce projet.</p>
-  const { initialAmount, spent, remaining, expenses } = query.data
+  const { expenses } = query.data
   return <>
-    <article>
-      <h2>Solde · {amount(remaining)}</h2>
-      <p>Budget initial · {amount(initialAmount)}</p>
-      <p>Dépenses · {amount(spent)}</p>
-      {remaining < 0 && <p role="alert">Dépassement de {amount(-remaining)}</p>}
-    </article>
+    <FinanceReport data={query.data} projectId={projectId} />
     {auth.hasRealmRole('PO') && <article>
       <h2>Enregistrer une dépense</h2>
       <Form operation={operation} button="Enregistrer">
@@ -117,10 +122,33 @@ export function Budget({ projectId }: Props) {
         <Field label="Montant (DT)" name="amount" type="number" min="0.001" step="0.001" required />
       </Form>
     </article>}
-    <h2>Historique des dépenses</h2>
-    {!expenses.length && <p>Aucune dépense.</p>}
-    {expenses.map(item => <article key={item.id}>{item.category} · {amount(item.amount)}</article>)}
+    <ExpenseHistory expenses={expenses} />
   </>
+}
+
+function ExpenseHistory({ expenses }: { expenses: BudgetData['expenses'] }) {
+  const [page, setPage] = useState(0)
+  const [filter, setFilter] = useState('')
+  const rows = expenses.filter(row => row.category.toLowerCase().includes(filter.trim().toLowerCase()))
+  const count = Math.ceil(rows.length / 10)
+  const current = Math.min(page, Math.max(0, count - 1))
+  return <article className="expense-history">
+    <div className="chart-head"><h2>Historique des dépenses</h2>
+      <input type="search" placeholder="Filtrer par catégorie" aria-label="Filtrer par catégorie"
+        value={filter} onChange={e => { setFilter(e.target.value); setPage(0) }} />
+    </div>
+    {!rows.length ? <p>Aucune dépense.</p> : <table>
+      <thead><tr><th>Date</th><th>Catégorie</th><th>Montant</th></tr></thead>
+      <tbody>{rows.slice(current * 10, current * 10 + 10).map(item => <tr key={item.id}>
+        <td>{item.date.split('-').reverse().join('/')}</td><td>{item.category}</td><td>{amount(item.amount)}</td>
+      </tr>)}</tbody>
+    </table>}
+    {count > 1 && <div className="pages">
+      <button disabled={!current} onClick={() => setPage(current - 1)}>Précédent</button>
+      <span>{current + 1} / {count}</span>
+      <button disabled={current + 1 >= count} onClick={() => setPage(current + 1)}>Suivant</button>
+    </div>}
+  </article>
 }
 
 function CreateBudget({ path }: { path: string }) {
@@ -146,6 +174,7 @@ export function Risks({ projectId }: Props) {
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger les risques.</p>
   return <>
+    {query.data.length > 0 && <RiskMatrix risks={query.data} />}
     <article>
       <h2>Déclarer un risque</h2>
       <Form operation={operation} button="Déclarer">

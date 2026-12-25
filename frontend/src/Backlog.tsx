@@ -7,6 +7,7 @@ import { request } from './api'
 import { auth } from './auth'
 import { Field } from './Field'
 import { Form, useOperation } from './ProjectOperations'
+import { Distribution } from './Analytics'
 
 const story = z.object({ id: z.uuid(), title: z.string(), points: z.number().int().positive() })
 const details = z.object({
@@ -47,6 +48,10 @@ export function Backlog({ projectId, active }: { projectId: string; active: bool
   const planning = !activeSprint && canStart && stories.length > 0
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
   return <>
+    {stories.length > 0 && <Distribution title="Répartition des points" unit=" pts" entries={[
+      { label: 'Sprint actif', value: total(activeSprint?.stories ?? []) },
+      { label: 'Disponibles', value: total(available) },
+    ]} />}
     {active && auth.hasRealmRole('PO') && <AddStory projectId={projectId} path={path} />}
     {planning && <SprintForm stories={stories} projectId={projectId} path={path} />}
     {activeSprint && <article>
@@ -119,6 +124,8 @@ function SprintForm({ stories, projectId, path }: { stories: Story[]; projectId:
           {item.title} · {item.points} points
         </label>)}
       </fieldset>
+      <progress aria-label="Capacité du sprint" max={capacity || 1} value={Math.min(points, capacity)}
+        className={points > capacity ? 'overload' : ''} />
       <output aria-live="polite" className={points > capacity ? 'overload' : ''}>
         {points} / {capacity} points · {points > capacity
           ? 'Dépassement de ' + (points - capacity) + ' points'

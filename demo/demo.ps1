@@ -34,7 +34,7 @@ if ($Action -eq 'Workspace') {
     $loaded = docker compose @workspace exec -T postgres psql -U planning -d planning -Atc "SELECT count(*) FROM projects WHERE id='00000110-0000-4000-8000-000000000001'"
     if ($LASTEXITCODE -ne 0) { throw 'Impossible de vérifier le portefeuille.' }
     if ($loaded -eq '0') {
-        Get-Content -Raw -Encoding UTF8 demo/portfolio.sql | docker compose @workspace exec -T postgres psql -U planning -d planning
+        Get-Content -Encoding UTF8 demo/portfolio.sql,demo/finance-history.sql | docker compose @workspace exec -T postgres psql -U planning -d planning
         if ($LASTEXITCODE -ne 0) { throw 'Échec du chargement du portefeuille fictif.' }
     }
     Write-Host 'Espace persistant prêt sur http://localhost:8180'
@@ -42,7 +42,7 @@ if ($Action -eq 'Workspace') {
 }
 Invoke-Compose @demo up -d --no-build --wait --wait-timeout 240
 if ($Action -eq 'Explore') {
-    Get-Content -Raw -Encoding UTF8 demo/portfolio.sql | docker compose @demo exec -T postgres psql -U planning -d planning
+    Get-Content -Encoding UTF8 demo/portfolio.sql,demo/finance-history.sql | docker compose @demo exec -T postgres psql -U planning -d planning
     if ($LASTEXITCODE -ne 0) { throw 'Échec du chargement du portefeuille fictif.' }
 }
 Write-Host 'Démo prête sur http://localhost:8180'

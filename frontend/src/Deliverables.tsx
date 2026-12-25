@@ -6,8 +6,9 @@ import { request } from './api'
 import { auth } from './auth'
 import { Field } from './Field'
 import { useBacklog } from './Backlog'
-import { amount, budget, Form, risk, useOperation } from './ProjectOperations'
+import { budget, Form, risk, useOperation } from './ProjectOperations'
 import { report } from './SprintViews'
+import { amount, Bars, BudgetRing, Distribution } from './Analytics'
 
 type Props = { projectId: string }
 const delivery = z.object({
@@ -30,6 +31,11 @@ export function Deliverables({ projectId }: Props) {
   if (operation.query.isPending) return <p>Chargement…</p>
   if (operation.query.isError) return <p role="alert">Impossible de charger les livrables.</p>
   return <>
+    {operation.query.data.length > 0 && <Distribution title="Suivi des versions" entries={[
+      { label: 'Validées', value: operation.query.data.filter(d => d.status === 'VALIDE').length },
+      { label: 'En attente', value: operation.query.data.filter(d => d.status === 'EN_ATTENTE').length },
+      { label: 'Rejetées', value: operation.query.data.filter(d => d.status === 'REJETE').length },
+    ]} />}
     {auth.hasRealmRole('DEV') && <article>
       <h2>Soumettre un livrable</h2>
       {backlog.isError && <p role="alert">Impossible de charger les sprints.</p>}
@@ -78,14 +84,14 @@ export function ProjectSummary({ projectId }: Props) {
   const finances = usePanel(routes.finance.replace('{id}', projectId), budget)
   const risks = usePanel(routes.risks.replace('{id}', projectId), z.array(risk))
   const items = usePanel(routes.deliverables.replace('{id}', projectId), deliveries)
-  return <div className="summary">
+  return <div className="summary dashboard">
     <article>
       <h2>Budget</h2>
       {finances.isError && <p role="alert">Budget indisponible.</p>}
       {finances.isPending && <p>Chargement…</p>}
       {finances.data && <>
         <p>Solde · {amount(finances.data.remaining)}</p>
-        <p>Dépenses · {amount(finances.data.spent)} sur {amount(finances.data.initialAmount)}</p>
+        <BudgetRing data={finances.data} />
       </>}
       <Link to={'/finance?project=' + projectId}>Voir le budget</Link>
     </article>
@@ -94,6 +100,10 @@ export function ProjectSummary({ projectId }: Props) {
       {risks.isError && <p role="alert">Risques indisponibles.</p>}
       {risks.isPending && <p>Chargement…</p>}
       {risks.data?.length === 0 && <p>Aucun risque déclaré.</p>}
+      {risks.data && risks.data.length > 0 && <Bars entries={[
+        { label: 'Ouverts', value: risks.data.filter(r => !r.closed).length },
+        { label: 'Clôturés', value: risks.data.filter(r => r.closed).length },
+      ]} />}
       {risks.data?.map(r => <p key={r.id}>{r.description} · {r.score} / 25{r.closed && ' · Clôturé'}</p>)}
       <Link to={'/risks?project=' + projectId}>Voir les risques</Link>
     </article>
@@ -102,6 +112,11 @@ export function ProjectSummary({ projectId }: Props) {
       {items.isError && <p role="alert">Livrables indisponibles.</p>}
       {items.isPending && <p>Chargement…</p>}
       {items.data?.length === 0 && <p>Aucun livrable.</p>}
+      {items.data && items.data.length > 0 && <Bars entries={[
+        { label: 'Validés', value: items.data.filter(d => d.status === 'VALIDE').length },
+        { label: 'En attente', value: items.data.filter(d => d.status === 'EN_ATTENTE').length },
+        { label: 'Rejetés', value: items.data.filter(d => d.status === 'REJETE').length },
+      ]} />}
       {items.data?.map(d => <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
       <Link to={'/deliverables?project=' + projectId}>Voir les livrables</Link>
     </article>
@@ -125,5 +140,6 @@ function SprintPanel({ id }: { id: string }) {
     <p>{goal}</p>
     <p>Vélocité · {velocity} points</p>
     <p>{done.length} / {done.length + unfinished.length} stories terminées</p>
+    <Bars entries={[{ label: 'Terminées', value: done.length }, { label: 'À reprendre', value: unfinished.length }]} />
   </>
 }

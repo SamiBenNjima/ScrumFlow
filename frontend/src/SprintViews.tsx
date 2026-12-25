@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { request } from './api'
 import { auth } from './auth'
 import { useBacklog } from './Backlog'
+import { Bars, Distribution } from './Analytics'
 
 const columns = { A_FAIRE: 'À faire', EN_COURS: 'En cours', EN_REVUE: 'En revue', TERMINE: 'Terminé' }
 const task = z.object({ title: z.string(), points: z.number(), status: z.enum(Object.keys(columns) as [keyof typeof columns]) })
@@ -41,9 +42,12 @@ function Board({ id, goal }: { id: string; goal: string }) {
   const { tasks, frozen } = query.data
   return <>
     <h2>{goal}</h2>
+    <Distribution title="Avancement du sprint" unit=" pts" entries={Object.entries(columns).map(([status, label]) => ({
+      label, value: tasks.filter(task => task.status === status).reduce((total, task) => total + task.points, 0),
+    }))} />
     <div className="board">
       {Object.entries(columns).map(([status, name]) => <section key={status}>
-        <h3>{name}</h3>
+        <h3>{name} <span className="column-count">{tasks.filter(t => t.status === status).length}</span></h3>
         {tasks.filter(item => item.status === status).map(item => <article key={item.id}>
           <strong>{item.title}</strong>
           <p>{item.points} points</p>
@@ -97,6 +101,10 @@ function Summary({ id, projectId }: { id: string; projectId: string }) {
     <article>
       <h2>Vélocité · {velocity} points</h2>
       <p>{done.length} / {done.length + unfinished.length} stories terminées</p>
+      <Bars entries={[
+        { label: 'Points livrés', value: velocity },
+        { label: 'Points à reprendre', value: unfinished.reduce((sum, item) => sum + item.points, 0) },
+      ]} />
     </article>
     <article>
       <h2>Incrément livré</h2>

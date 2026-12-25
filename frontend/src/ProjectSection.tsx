@@ -11,6 +11,7 @@ import { Kanban, Reports } from './SprintViews'
 import { Resources, Budget, Risks } from './ProjectOperations'
 import { Deliverables, ProjectSummary } from './Deliverables'
 import { Form, useOperation } from './ProjectOperations'
+import { Bars, Distribution } from './Analytics'
 
 const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
   kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques',
@@ -57,6 +58,12 @@ function Team({ path }: { path: string }) {
   if (query.isError) return <p role="alert">Impossible de charger l’équipe.</p>
   return <>
     <h2>{query.data.name}</h2>
+    {query.data.members.length > 0 && <article>
+      <h2>Disponibilité de l’équipe</h2>
+      <Bars scale={100} format={value => value + ' %'} entries={query.data.members.map(person => ({
+        label: person.name + ' · ' + person.role, value: person.availabilityPercent,
+      }))} />
+    </article>}
     {auth.hasRealmRole('SM') && <details>
       <summary>Ajouter un membre</summary>
       <Form operation={operation} button="Ajouter le membre">
@@ -117,6 +124,10 @@ function Stakeholders({ path }: { path: string }) {
     save.mutate(Object.fromEntries(new FormData(form)), { onSuccess: () => form.reset() })
   }
   return <>
+    {query.data && query.data.length > 0 && <Distribution title="Composition des parties prenantes" entries={[
+      { label: 'Clients', value: query.data.filter(p => p.type === 'CLIENT').length },
+      { label: 'Sponsors', value: query.data.filter(p => p.type === 'SPONSOR').length },
+    ]} />}
     {auth.hasRealmRole('PO') && <article>
       <h2>Ajouter une partie prenante</h2>
       <form onSubmit={submit} onChange={() => save.reset()}>

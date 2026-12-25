@@ -1,6 +1,7 @@
 package fr.scrumflow.finance;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -42,7 +43,7 @@ class BudgetController {
     Budget budget(@PathVariable UUID projectId) {
         BigDecimal initial = initialAmount(projectId);
         var expenses = db.sql("""
-            SELECT id, category, amount FROM expenses
+            SELECT id, category, amount, (created_at AT TIME ZONE 'UTC')::date AS date FROM expenses
             WHERE project_id = :project ORDER BY created_at DESC, id
             """).param("project", projectId).query(Expense.class).list();
         var spent = expenses.stream().map(Expense::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -67,13 +68,14 @@ class BudgetController {
         initialAmount(projectId);
         return db.sql("""
             INSERT INTO expenses (id, project_id, category, amount)
-            VALUES (:id, :project, :category, :amount) RETURNING id, category, amount
+            VALUES (:id, :project, :category, :amount)
+            RETURNING id, category, amount, (created_at AT TIME ZONE 'UTC')::date AS date
             """).param("id", UUID.randomUUID()).param("project", projectId)
             .param("category", payment.category().strip()).param("amount", amount).query(Expense.class).single();
     }
 
     record Payment(String category, BigDecimal amount) {}
-    record Expense(UUID id, String category, BigDecimal amount) {}
+    record Expense(UUID id, String category, BigDecimal amount, LocalDate date) {}
     record Budget(String currency, BigDecimal initialAmount, BigDecimal spent, BigDecimal remaining,
                   List<Expense> expenses) {}
 }
