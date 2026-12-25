@@ -7,6 +7,15 @@ export const project = z.object({
   teamId: z.uuid(),
   name: z.string(),
   description: z.string(),
+  subtitle: z.string().default(''),
+  cover: z.string().nullish(),
+  archived: z.boolean().default(false),
+  updatedAt: z.string().optional(),
+  startDate: z.iso.date().nullish(),
+  endDate: z.iso.date().nullish(),
+  deadline: z.iso.date().nullish(),
+  donePoints: z.number().nullish(),
+  totalPoints: z.number().nullish(),
   status: z.enum(['ACTIF', 'INITIALISE', 'TERMINE']),
 })
 export const projects = z.array(project)
@@ -27,6 +36,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
   if (response.status === 204) return schema.parse(null)
   if (response.status === 404) throw new NotFound('Ressource introuvable.')
   if (response.status === 409) {
+    if (path.endsWith('/state')) throw new Error('Clôturez le sprint actif avant de terminer ou d’archiver le projet.')
     if (path.endsWith('/budget')) throw new Error('Un budget existe déjà.')
     if (path.endsWith('/reject')) throw new Error('Ce livrable a déjà été traité.')
     if (path.endsWith('/deliverables')) throw new Error('Cette version existe déjà pour ce projet.')

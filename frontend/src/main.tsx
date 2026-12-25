@@ -1,12 +1,10 @@
 import './style.css'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router-dom'
-import { Workspace } from './Workspace'
-import { Distribution } from './Analytics'
-import routes from '../../contracts/routes.json'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router-dom'
+import { Projects } from './Projects'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { auth, logout } from './auth'
-import { getProjects, PendingResult } from './api'
+import { PendingResult } from './api'
 import { ProjectSection } from './ProjectSection'
 
 const root = createRoot(document.getElementById('root')!)
@@ -16,34 +14,6 @@ const queryClient = new QueryClient({ defaultOptions: { queries: {
 } } })
 const role = () => ['PO', 'SM', 'DEV'].find(name => auth.hasRealmRole(name))
 
-function Projects() {
-  const query = useQuery({
-    queryKey: [routes.planning],
-    queryFn: ({ signal }) => getProjects(signal),
-  })
-  return (
-    <>
-      <h1>Projets</h1>
-      {query.data && query.data.length > 0 && <Distribution title="Portefeuille de projets" entries={[
-        { label: 'Actifs', value: query.data.filter(p => p.status === 'ACTIF').length },
-        { label: 'Initialisés', value: query.data.filter(p => p.status === 'INITIALISE').length },
-        { label: 'Terminés', value: query.data.filter(p => p.status === 'TERMINE').length },
-      ]} />}
-      <Workspace />
-      {query.isPending && <p role="status">Chargement…</p>}
-      {query.isError && <div role="alert">Lecture impossible. <button onClick={() => query.refetch()}>Réessayer</button></div>}
-      {query.data?.length === 0 && <p>Aucun projet.</p>}
-      {query.data?.map(project => (
-        <article key={project.id}>
-          <span className="status">{{ ACTIF: 'Actif', INITIALISE: 'Initialisé', TERMINE: 'Terminé' }[project.status]}</span>
-          <h2>{project.name}</h2>
-          <p>{project.description}</p>
-          <Link className="summary-link" to={'/summary?project=' + project.id}>Voir la synthèse</Link>
-        </article>
-      ))}
-    </>
-  )
-}
 
 function Navigation() {
   const [params] = useSearchParams()

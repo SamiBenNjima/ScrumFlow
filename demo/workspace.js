@@ -19,7 +19,7 @@ async page => {
   await expect('Équipe Mobilité')
   await click('Déconnexion')
   await role('po')
-  await click('Créer un projet')
+  await page.getByRole('button', { name: /Créer un projet/ }).click()
   await field('Nom du projet').fill(project)
   await field('Description du projet').fill('Planifier les déplacements des équipes terrain.')
   await page.locator('select[name="teamId"]').selectOption({ label: 'Équipe Mobilité' })

@@ -69,9 +69,10 @@ class SprintController {
                 || input.points() == null || input.points() < 1 || input.points() > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        db.sql("SELECT id FROM projects WHERE id=:id AND status='ACTIF' FOR UPDATE")
+        db.sql("SELECT id FROM projects WHERE id=:id AND status='ACTIF' AND NOT archived FOR UPDATE")
             .param("id", projectId).query(UUID.class).optional()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", projectId).update();
         return db.sql("""
             INSERT INTO stories (id, project_id, title, points, priority)
             SELECT :id, :project, :title, :points, COALESCE(MAX(priority),0)+1
@@ -96,7 +97,7 @@ class SprintController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         // Serialise les démarrages concurrents pour ce projet.
-        String status = db.sql("SELECT status FROM projects WHERE id = :id FOR UPDATE")
+        String status = db.sql("SELECT status FROM projects WHERE id = :id AND NOT archived FOR UPDATE")
             .param("id", projectId).query(String.class).optional()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!status.equals("ACTIF") || activeSprint(projectId) != null) {
@@ -125,6 +126,7 @@ class SprintController {
             db.sql("INSERT INTO sprint_stories VALUES (:sprint, :story, :points)")
                 .param("sprint", details.id()).param("story", story.id()).param("points", story.points()).update();
         }
+        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", projectId).update();
         boards.create(details.id(), selected, token);
         return new Sprint(details, selected);
     }

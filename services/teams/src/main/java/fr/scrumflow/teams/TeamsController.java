@@ -18,7 +18,11 @@ class TeamsController {
 
     @GetMapping
     List<Summary> teams() {
-        return db.sql("SELECT id, name FROM teams ORDER BY name, id").query(Summary.class).list();
+        return db.sql("""
+            SELECT t.id, t.name, COALESCE(string_agg(m.name, ' · ' ORDER BY m.name), '') AS members
+            FROM teams t LEFT JOIN members m ON m.team_id = t.id
+            GROUP BY t.id ORDER BY t.name, t.id
+            """).query(Summary.class).list();
     }
 
     @PostMapping
@@ -32,5 +36,5 @@ class TeamsController {
     }
 
     record Draft(String name) {}
-    record Summary(UUID id, String name) {}
+    record Summary(UUID id, String name, String members) {}
 }

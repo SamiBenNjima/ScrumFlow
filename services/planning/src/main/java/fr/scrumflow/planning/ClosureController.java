@@ -60,6 +60,7 @@ class ClosureController {
         }
         var event = new SprintClos(id, sprint.projectId(), sprint.goal(), tasks);
         db.sql("UPDATE sprints SET status = 'TERMINE' WHERE id = :id").param("id", id).update();
+        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", sprint.projectId()).update();
         db.sql("INSERT INTO sprint_closures (sprint_id, payload) VALUES (:id, :payload)")
             .param("id", id).param("payload", json.writeValueAsString(event)).update();
         return event;

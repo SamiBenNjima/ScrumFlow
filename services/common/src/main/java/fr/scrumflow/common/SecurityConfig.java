@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects", "/api/v1/projects/*/stories",
                     "/api/v1/projects/*/budget", "/api/v1/deliverables/*/reject").hasRole("PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/teams", "/api/v1/teams/*/members").hasRole("SM")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*", "/api/v1/projects/*/state").hasRole("PO")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/stakeholders/*").hasRole("PO")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/risks/*").hasRole("SM")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/projects/*/reservations/*").hasRole("SM")

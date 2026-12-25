@@ -21,7 +21,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [params, setParams] = useSearchParams()
   const id = params.get('project')
   const projects = useQuery({ queryKey: [routes.planning], queryFn: ({ signal }) => getProjects(signal) })
-  const project = projects.data?.find(p => p.id === id) ?? projects.data?.[0]
+  const project = projects.data?.find(p => p.id === id) ?? projects.data?.find(p => !p.archived)
   return <>
     <h1>{titles[section]}</h1>
     {projects.isPending && <p>Chargement…</p>}
@@ -33,7 +33,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       </select></label>
       {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} path={routes.stakeholders.replace('{id}', project.id)} />}
-      {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={project.status === 'ACTIF'} />}
+      {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
       {section === 'kanban' && <Kanban key={project.id} projectId={project.id} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} />}
