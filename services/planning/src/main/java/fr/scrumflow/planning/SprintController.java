@@ -64,7 +64,8 @@ class SprintController {
     @PostMapping("/stories")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Story addStory(@PathVariable UUID projectId, @RequestBody Estimate input) {
+    Story addStory(@PathVariable UUID projectId, @RequestBody Estimate input,
+                   @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         if (input.title() == null || input.title().isBlank() || input.title().length() > 200
                 || input.points() == null || input.points() < 1 || input.points() > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -72,7 +73,7 @@ class SprintController {
         db.sql("SELECT id FROM projects WHERE id=:id AND status='ACTIF' AND NOT archived FOR UPDATE")
             .param("id", projectId).query(UUID.class).optional()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", projectId).update();
+        TimelineController.record(db, projectId, "Story ajoutée · " + input.title().strip(), user);
         return db.sql("""
             INSERT INTO stories (id, project_id, title, points, priority)
             SELECT :id, :project, :title, :points, COALESCE(MAX(priority),0)+1
@@ -87,7 +88,8 @@ class SprintController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     Sprint start(@PathVariable UUID projectId, @RequestBody Plan plan,
-                 @RequestHeader("Authorization") String token) {
+                 @RequestHeader("Authorization") String token,
+                 @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         if (plan.goal() == null || plan.goal().isBlank() || plan.goal().length() > 250
                 || plan.startDate() == null || plan.endDate() == null || plan.endDate().isBefore(plan.startDate())
                 || plan.capacity() == null || plan.capacity() <= 0
@@ -126,7 +128,7 @@ class SprintController {
             db.sql("INSERT INTO sprint_stories VALUES (:sprint, :story, :points)")
                 .param("sprint", details.id()).param("story", story.id()).param("points", story.points()).update();
         }
-        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", projectId).update();
+        TimelineController.record(db, projectId, "Sprint démarré · " + details.goal(), user);
         boards.create(details.id(), selected, token);
         return new Sprint(details, selected);
     }

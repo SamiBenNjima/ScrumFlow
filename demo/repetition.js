@@ -15,7 +15,7 @@ async page => {
   const visible = text => page.getByText(text, { exact: true }).waitFor({ state: 'visible' })
   const go = async name => {
     await page.getByRole('link', { name, exact: true }).click()
-    await page.getByRole('heading', { name: name === 'Synthèse' ? 'Synthèse du projet' : name, exact: true, level: 1 }).waitFor()
+    await page.getByRole('heading', { name: name === 'Synthèse' ? 'Synthèse du projet' : name, exact: true, level: 2 }).waitFor()
   }
   const login = async role => {
     await field('Username or email').fill(role)

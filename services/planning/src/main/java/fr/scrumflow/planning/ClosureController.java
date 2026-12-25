@@ -43,7 +43,8 @@ class ClosureController {
 
     @PostMapping("/close")
     @Transactional
-    SprintClos close(@PathVariable UUID id, @RequestHeader("Authorization") String token) {
+    SprintClos close(@PathVariable UUID id, @RequestHeader("Authorization") String token,
+                     @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         var sprint = db.sql("SELECT project_id, goal, status FROM sprints WHERE id = :id FOR UPDATE")
             .param("id", id).query(Sprint.class).optional()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -60,7 +61,7 @@ class ClosureController {
         }
         var event = new SprintClos(id, sprint.projectId(), sprint.goal(), tasks);
         db.sql("UPDATE sprints SET status = 'TERMINE' WHERE id = :id").param("id", id).update();
-        db.sql("UPDATE projects SET updated_at=now() WHERE id=:id").param("id", sprint.projectId()).update();
+        TimelineController.record(db, sprint.projectId(), "Sprint clôturé · " + sprint.goal(), user);
         db.sql("INSERT INTO sprint_closures (sprint_id, payload) VALUES (:id, :payload)")
             .param("id", id).param("payload", json.writeValueAsString(event)).update();
         return event;

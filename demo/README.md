@@ -1,5 +1,11 @@
 # ScrumFlow — Démonstration des dix domaines
 
+## Portail de formation
+
+Dans l’espace persistant Workspace, ouvrir [la synthèse de Portail de formation](http://localhost:8180/summary?project=00000110-0000-4000-8000-000000000001). Le projet est associé à l’équipe Atlas. Le scénario initial comprend un sprint de 8 points, trois jalons et un budget de 18 000 DT. La synthèse affiche les risques ouverts, les versions en attente et le journal des activités de planification. Le seuil de criticité est fixé à 15 sur 25.
+
+Pour vérifier les dix rubriques sans modifier les données, utiliser une session Edge déjà authentifiée sur le portefeuille initial et lancer `playwright-cli -s=demo run-code --filename demo/portail.js`. Ce contrôle attend le sprint initial non clôturé et le solde de 11 980 DT. Le scénario de soutenance ci-dessous utilise une instance distincte.
+
 ## Préparer la salle
 
 Depuis la racine du dépôt, démarrer Docker Desktop. Dans PowerShell, utiliser les commandes ci-dessous. Le projet Compose `scrumflow-demo` utilise le port 8180 et des données temporaires. L’instance habituelle est arrêtée pendant la démonstration. Ses volumes restent disponibles.

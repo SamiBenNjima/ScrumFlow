@@ -19,6 +19,7 @@ const sprint = z.object({
   stories: z.array(story),
 })
 const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable(), closedSprints: z.array(details) })
+export type Sprint = z.infer<typeof sprint>
 type Story = z.infer<typeof story>
 
 function dateAfter(days: number) {

@@ -10,7 +10,7 @@ import { Bars, Distribution } from './Analytics'
 const columns = { A_FAIRE: 'À faire', EN_COURS: 'En cours', EN_REVUE: 'En revue', TERMINE: 'Terminé' }
 const task = z.object({ title: z.string(), points: z.number(), status: z.enum(Object.keys(columns) as [keyof typeof columns]) })
 const card = task.extend({ id: z.uuid() })
-const board = z.object({ frozen: z.boolean(), tasks: z.array(card) })
+export const board = z.object({ frozen: z.boolean(), tasks: z.array(card) })
 export const report = z.object({ goal: z.string(), velocity: z.number(), done: z.array(task), unfinished: z.array(task) })
 
 export function Kanban({ projectId }: { projectId: string }) {

@@ -16,7 +16,7 @@ const date = (value: string) => new Date(value).toLocaleDateString('fr-FR', { da
 const projectKey = [routes.planning]
 const normalized = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-function Cover({ item }: { item: Project }) {
+export function Cover({ item }: { item: Project }) {
   const index = parseInt(item.id.slice(0, 8), 16) % 4
   return <div className={'project-cover cover-' + index}>
     {item.cover && <img src={item.cover} alt="" />}

@@ -1,0 +1,178 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import { request } from './api'
+import { auth } from './auth'
+import { Field } from './Field'
+import { useBacklog, type Sprint } from './Backlog'
+import { budget, risk } from './ProjectOperations'
+import { deliveries } from './Deliverables'
+import { board, report } from './SprintViews'
+import { amount, BudgetRing } from './Analytics'
+import routes from '../../contracts/routes.json'
+import './summary.css'
+
+const timeline = z.object({
+  milestones: z.array(z.object({ id: z.uuid(), title: z.string(), dueDate: z.iso.date() })),
+  activity: z.array(z.object({ id: z.number(), label: z.string(), author: z.string(), occurredAt: z.string() })),
+})
+const date = (day: string) => new Date(day).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
+const dateTime = (instant: string) => new Date(instant).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+const today = () => new Date().toLocaleDateString('sv-SE')
+const critical = 15
+
+function usePanel<T>(path: string, schema: z.ZodType<T>) {
+  return useQuery({ queryKey: [path], queryFn: ({ signal }) => request(path, schema, signal) })
+}
+
+export function ProjectSummary({ projectId, active }: { projectId: string; active: boolean }) {
+  const backlog = useBacklog(projectId)
+  const sprint = backlog.data?.activeSprint
+  const last = backlog.data?.closedSprints[0]
+  const finances = usePanel(routes.finance.replace('{id}', projectId), budget)
+  const risks = usePanel(routes.risks.replace('{id}', projectId), z.array(risk))
+  const items = usePanel(routes.deliverables.replace('{id}', projectId), deliveries)
+  const open = risks.data?.filter(r => !r.closed) ?? []
+  const urgent = open.filter(r => r.score >= critical)
+  const pending = items.data?.filter(d => d.status === 'EN_ATTENTE') ?? []
+  const href = (key: string) => '/' + key + '?project=' + projectId
+  const alerts = [
+    ...urgent.map(r => ({ key: r.id, text: r.description + ' · ' + r.score + '/25', path: 'risks' })),
+    ...(finances.data && finances.data.remaining < 0
+      ? [{ key: 'budget', text: 'Dépassement du budget de ' + amount(-finances.data.remaining), path: 'finance' }] : []),
+    ...pending.map(d => ({ key: d.id, text: 'Version ' + d.version + ' à valider', path: 'deliverables' })),
+  ]
+  return <div className="project-summary">
+    <article className="sprint-overview">
+      {backlog.isPending && <p>Chargement du sprint…</p>}
+      {backlog.isError && <p role="alert">Sprint indisponible.</p>}
+      {sprint ? <ActiveSprint sprint={sprint} projectId={projectId} /> : last ?
+        <LastSprint id={last.id} projectId={projectId} /> : backlog.data && <>
+          <h3>Aucun sprint en cours</h3><Link to={href('artifacts')}>Voir le backlog</Link>
+        </>}
+    </article>
+    <article className="attention">
+      <h3>À surveiller <span>{alerts.length}</span></h3>
+      {alerts.length > 0 ? alerts.slice(0, 3).map(a => <Link key={a.key} to={href(a.path)}>{a.text}</Link>)
+        : finances.isPending || risks.isPending || items.isPending ? <p>Vérification en cours…</p>
+        : finances.isError || risks.isError || items.isError ? <p>Certains indicateurs sont indisponibles.</p>
+        : <p>Aucune alerte sur le budget, les risques ou les livrables.</p>}
+      {alerts.length > 3 && <p>{alerts.length - 3} autres alertes dans les rubriques ci-dessous.</p>}
+      <small>Risque critique dès {critical} / 25</small>
+    </article>
+    <article>
+      <h3>Budget</h3>
+      {finances.isError && <p>Budget indisponible.</p>}
+      {finances.isPending && <p>Chargement…</p>}
+      {finances.data && <><p>Solde · {amount(finances.data.remaining)}</p><BudgetRing data={finances.data} /></>}
+      <Link to={href('finance')}>Voir le budget</Link>
+    </article>
+    <article>
+      <h3>Risques ouverts <span>{open.length}</span></h3>
+      {risks.isError && <p>Risques indisponibles.</p>}
+      {risks.isPending && <p>Chargement…</p>}
+      {risks.data && !open.length && <p>Aucun risque ouvert.</p>}
+      {open.slice(0, 3).map(r => <p key={r.id}>{r.description} · <b>{r.score} / 25</b></p>)}
+      <Link to={href('risks')}>Voir les risques</Link>
+    </article>
+    <article>
+      <h3>Livrables <span>{items.data?.length ?? '—'}</span></h3>
+      {items.isError && <p>Livrables indisponibles.</p>}
+      {items.isPending && <p>Chargement…</p>}
+      {items.data?.length === 0 && <p>Aucun livrable.</p>}
+      {[...pending, ...(items.data?.filter(d => d.status !== 'EN_ATTENTE') ?? [])].slice(0, 3).map(d =>
+        <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
+      <Link to={href('deliverables')}>Voir les livrables</Link>
+    </article>
+    <Timeline projectId={projectId} active={active} />
+  </div>
+}
+
+function ActiveSprint({ sprint, projectId }: {
+  sprint: Sprint; projectId: string
+}) {
+  const { id, goal, startDate, endDate } = sprint.details
+  const path = '/sprints/' + id
+  const query = useQuery({ queryKey: [path], queryFn: ({ signal }) => request(path + '/board', board, signal) })
+  const days = (Date.parse(endDate) - Date.parse(today())) / 86400000
+  const total = sprint.stories.reduce((sum, story) => sum + story.points, 0)
+  const done = query.data?.tasks.filter(task => task.status === 'TERMINE').reduce((sum, task) => sum + task.points, 0)
+  return <>
+    <div className="sprint-meta"><span>Sprint actif</span><strong>{days < 0 ? 'Échéance dépassée' : days === 0
+      ? 'Dernier jour' : days + (days === 1 ? ' jour restant' : ' jours restants')}</strong></div>
+    <h3>{goal}</h3>
+    <p>Du {date(startDate)} au {date(endDate)}</p>
+    {query.isPending && <p>Chargement de l’avancement…</p>}
+    {query.isError && <p>Avancement indisponible.</p>}
+    {done !== undefined && <><p><b>{done} / {total} points terminés</b></p>
+      <progress aria-label="Points terminés" max={total || 1} value={done} /></>}
+    <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
+  </>
+}
+
+function LastSprint({ id, projectId }: { id: string; projectId: string }) {
+  const result = usePanel(routes.reporting.replace('{id}', id), report)
+  return <>
+    <h3>Dernier sprint clôturé</h3>
+    {result.isPending && <p>Chargement…</p>}
+    {result.isError && <p>Rapport indisponible.</p>}
+    {result.data && <>
+      <p>{result.data.goal}</p>
+      <p>Vélocité · {result.data.velocity} points</p>
+      <p>{result.data.done.length} / {result.data.done.length + result.data.unfinished.length} stories terminées</p>
+    </>}
+    <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link>
+  </>
+}
+
+function Timeline({ projectId, active }: { projectId: string; active: boolean }) {
+  const path = '/projects/' + projectId
+  const key = path + '/timeline'
+  const query = usePanel(key, timeline)
+  const cache = useQueryClient()
+  const [all, setAll] = useState(false)
+  const manage = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
+  const save = useMutation({
+    mutationFn: (data: { id: string } | { title: string; dueDate: string }) => 'id' in data
+      ? request(path + '/milestones/' + data.id, z.null(), undefined, { method: 'PATCH' })
+      : request(path + '/milestones', timeline.shape.milestones.element, undefined, { method: 'POST', data }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [key] }),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    save.mutate({ title: String(fields.get('title')), dueDate: String(fields.get('dueDate')) },
+      { onSuccess: () => form.reset() })
+  }
+  const items = query.data?.milestones ?? []
+  return <>
+    <article className="milestones">
+      <h3>Prochains jalons</h3>
+      {query.isPending && <p>Chargement…</p>}
+      {query.isError && <p>Jalons indisponibles.</p>}
+      {query.data && !items.length && <p>Aucun jalon prévu.</p>}
+      {items.slice(0, all ? items.length : 3).map(item => <div key={item.id} className="milestone">
+        <div><b>{item.title}</b><small>{date(item.dueDate)}{item.dueDate < today() && ' · En retard'}</small></div>
+        {manage && <button disabled={save.isPending} onClick={() => save.mutate({ id: item.id })}>Atteint</button>}
+      </div>)}
+      {items.length > 3 && <button onClick={() => setAll(!all)}>{all ? 'Réduire' : 'Tous les jalons'}</button>}
+      {manage && <details><summary>Ajouter un jalon</summary><form onSubmit={submit}>
+        <Field label="Jalon" name="title" required maxLength={150} />
+        <Field label="Échéance" type="date" name="dueDate" required />
+        <button disabled={save.isPending}>Enregistrer le jalon</button>
+      </form></details>}
+      {save.isError && <p role="alert">{save.error.message}</p>}
+    </article>
+    <article className="activity">
+      <h3>Activité récente</h3>
+      {query.isPending && <p>Chargement…</p>}
+      {query.isError && <p>Activité indisponible.</p>}
+      {query.data?.activity.length === 0 && <p>Aucune activité enregistrée.</p>}
+      {query.data?.activity.map(event => <div key={event.id}>
+        <b>{event.label}</b><small>{event.author} · {dateTime(event.occurredAt)}</small>
+      </div>)}
+    </article>
+  </>
+}

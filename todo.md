@@ -2,16 +2,7 @@
 
 Retirer chaque point après vérification. Supprimer ce fichier quand toutes les tâches sont terminées.
 
-## Navigation commune
-- Afficher le nom du projet, son statut et son équipe au-dessus de la rubrique.
-- Remplacer le sélecteur par « Changer de projet » et une grille de cartes avec recherche.
-- Mémoriser le dernier projet par utilisateur et respecter les liens directs.
-
-## 2. Synthèse
-- Prioriser le sprint actif, son objectif, les jours restants et les points terminés.
-- Signaler les risques critiques, les dépassements et les validations en attente.
-- Limiter les listes aux éléments prioritaires et lier les listes complètes.
-- Ajouter les jalons et l’activité récente avec date et auteur.
+Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
 ## 3. Équipe
 - Cartes avec avatar, rôle, disponibilité, tâches et capacité du prochain sprint.

@@ -20,7 +20,7 @@ INSERT INTO members  VALUES
 ('00000212-0000-4000-8000-000000000001','00000321-0000-4000-8000-000000000001','Amine Oasis','DEV',60)
 ON CONFLICT DO NOTHING;
 \connect planning
-INSERT INTO projects  VALUES
+INSERT INTO projects (id, name, description, status, team_id) VALUES
 ('00000110-0000-4000-8000-000000000001','Portail de formation','Inscription et suivi des formations internes.','ACTIF','00000210-0000-4000-8000-000000000001'),
 ('00000111-0000-4000-8000-000000000001','Suivi des interventions','Planifier les visites et suivre les demandes de maintenance.','ACTIF','00000211-0000-4000-8000-000000000001'),
 ('00000112-0000-4000-8000-000000000001','Catalogue de produits','Gérer les fiches et les stocks des boutiques.','ACTIF','00000212-0000-4000-8000-000000000001')
@@ -64,6 +64,19 @@ INSERT INTO tasks (id,sprint_id,story_id,title,points,status) VALUES
 ('00000715-0000-4000-8000-000000000001','00000612-0000-4000-8000-000000000001','00000417-0000-4000-8000-000000000001','Rechercher un produit',5,'TERMINE')
 ON CONFLICT DO NOTHING;
 \connect planning
+INSERT INTO milestones (id,project_id,title,due_date) VALUES
+('00001710-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Valider le parcours d’inscription',current_date+3),
+('00001711-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Livrer les certificats de formation',current_date+8),
+('00001712-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Ouvrir la session pilote',current_date+14)
+ON CONFLICT DO NOTHING;
+INSERT INTO project_activity (project_id,label,author,occurred_at)
+SELECT '00000110-0000-4000-8000-000000000001', label, author, now() - age
+FROM (VALUES
+('Sprint démarré · Exporter les certificats','Yassine Atlas',interval '5 days'),
+('Inscrire un participant · Passage en revue','Nour Atlas',interval '2 days'),
+('Exporter les certificats · Développement en cours','Amine Atlas',interval '1 day')
+) AS history(label,author,age)
+WHERE NOT EXISTS (SELECT 1 FROM project_activity WHERE project_id='00000110-0000-4000-8000-000000000001');
 INSERT INTO sprint_closures (sprint_id,payload)
 SELECT s.id, jsonb_build_object('sprintId',s.id,'projectId',s.project_id,'goal',s.goal,
     'tasks',jsonb_agg(jsonb_build_object('storyId',st.id,'title',st.title,'points',ss.points,

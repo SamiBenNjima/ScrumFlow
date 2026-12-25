@@ -10,7 +10,11 @@ async page => {
     await expect(name + ' · ' + name.toUpperCase())
   }
   const project = 'Pilote mobilité'
-  const select = async name => page.getByRole('combobox', { name: 'Projet' }).selectOption({ label: name })
+  const select = async name => {
+    await click('Changer de projet')
+    await page.getByRole('dialog').getByRole('button', { name }).click()
+    await page.getByRole('heading', { name, level: 1 }).waitFor()
+  }
   page.setDefaultTimeout(12000)
   await role('sm')
   await click('Créer une équipe')

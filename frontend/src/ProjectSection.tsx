@@ -1,4 +1,4 @@
-import { type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -9,7 +9,10 @@ import { Field } from './Field'
 import { Backlog } from './Backlog'
 import { Kanban, Reports } from './SprintViews'
 import { Resources, Budget, Risks } from './ProjectOperations'
-import { Deliverables, ProjectSummary } from './Deliverables'
+import { Deliverables } from './Deliverables'
+import { ProjectSummary } from './ProjectSummary'
+import { team as teamSummary } from './Workspace'
+import { Cover } from './Projects'
 import { Form, useOperation } from './ProjectOperations'
 import { Bars, Distribution } from './Analytics'
 
@@ -19,18 +22,46 @@ const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts:
 
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [params, setParams] = useSearchParams()
-  const id = params.get('project')
+  const [choosing, setChoosing] = useState(false)
+  const [filter, setFilter] = useState('')
+  const storageKey = 'scrumflow.project.' + auth.subject
+  const id = params.get('project') ?? localStorage.getItem(storageKey)
   const projects = useQuery({ queryKey: [routes.planning], queryFn: ({ signal }) => getProjects(signal) })
-  const project = projects.data?.find(p => p.id === id) ?? projects.data?.find(p => !p.archived)
+  const teams = useQuery({ queryKey: [routes.teams], queryFn: ({ signal }) => request(routes.teams, z.array(teamSummary), signal) })
+  const options = projects.data?.filter(p => !p.archived) ?? []
+  const project = projects.data?.find(p => p.id === id && (!p.archived || params.has('project')))
+    ?? options.find(p => p.name === 'Portail de formation') ?? options[0]
+  useEffect(() => {
+    if (project && !project.archived) localStorage.setItem(storageKey, project.id)
+  }, [project, storageKey])
+  const teamName = teams.data?.find(t => t.id === project?.teamId)?.name
   return <>
-    <h1>{titles[section]}</h1>
     {projects.isPending && <p>Chargement…</p>}
     {projects.isError && <p role="alert">Impossible de charger les projets.</p>}
     {projects.data?.length === 0 && <p>Aucun projet.</p>}
     {project && <>
-      <label>Projet <select value={project.id} onChange={e => setParams({ project: e.target.value })}>
-        {projects.data?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select></label>
+      <div className="project-context">
+        <div><h1>{project.name}</h1>
+          <span>{project.archived ? 'Archivé' : project.status === 'ACTIF' ? 'Actif' : project.status === 'TERMINE' ? 'Terminé' : 'Initialisé'}
+            {teamName && ' · ' + teamName}</span>
+        </div>
+        {options.length > 1 && <button onClick={() => { setFilter(''); setChoosing(true) }}>Changer de projet</button>}
+      </div>
+      <h2 className="section-heading">{titles[section]}</h2>
+      {choosing && <dialog className="project-dialog picker" aria-label="Changer de projet" onCancel={() => setChoosing(false)}
+        ref={node => { if (node && !node.open) node.showModal() }}>
+        <div className="projects-title"><h2>Changer de projet</h2>
+          <button onClick={() => setChoosing(false)}>Fermer</button></div>
+        <input type="search" aria-label="Rechercher un projet" placeholder="Rechercher un projet"
+          value={filter} onChange={e => setFilter(e.target.value)} />
+        <div className="project-grid">
+          {options.filter(p => p.name.toLowerCase().includes(filter.trim().toLowerCase())).map(p =>
+            <button key={p.id} className="project-card" onClick={() => {
+              setParams({ project: p.id })
+              setChoosing(false)
+            }}><Cover item={p} /><strong>{p.name}</strong></button>)}
+        </div>
+      </dialog>}
       {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} path={routes.stakeholders.replace('{id}', project.id)} />}
       {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
@@ -40,7 +71,8 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
       {section === 'risks' && <Risks key={project.id} projectId={project.id} />}
       {section === 'deliverables' && <Deliverables key={project.id} projectId={project.id} />}
-      {section === 'summary' && <ProjectSummary key={project.id} projectId={project.id} />}
+      {section === 'summary' && <ProjectSummary key={project.id} projectId={project.id}
+        active={project.status === 'ACTIF' && !project.archived} />}
     </>}
   </>
 }

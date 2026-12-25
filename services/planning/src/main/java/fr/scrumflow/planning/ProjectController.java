@@ -53,19 +53,22 @@ class ProjectController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Project create(@RequestBody Draft draft, @RequestHeader("Authorization") String token) {
+    Project create(@RequestBody Draft draft, @RequestHeader("Authorization") String token,
+                   @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         validate(draft, token);
         UUID id = UUID.randomUUID();
         database.sql("""
             INSERT INTO projects (id, name, description, status, team_id, subtitle, start_date, end_date, cover)
             VALUES (:id, :name, :description, 'ACTIF', :teamId, :subtitle, :startDate, :endDate, :cover)
             """).param("id", id).params(fields(draft)).update();
+        TimelineController.record(database, id, "Projet créé", user);
         return project(id);
     }
 
     @PatchMapping("/{id}")
     @Transactional
-    Project edit(@PathVariable UUID id, @RequestBody Draft draft, @RequestHeader("Authorization") String token) {
+    Project edit(@PathVariable UUID id, @RequestBody Draft draft, @RequestHeader("Authorization") String token,
+                 @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         validate(draft, token);
         int count = database.sql("""
             UPDATE projects SET name=:name, description=:description, team_id=:teamId, subtitle=:subtitle,
@@ -73,6 +76,7 @@ class ProjectController {
             WHERE id=:id AND NOT archived AND status <> 'TERMINE'
             """).param("id", id).params(fields(draft)).update();
         if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        TimelineController.record(database, id, "Fiche du projet modifiée", user);
         return project(id);
     }
 
