@@ -51,8 +51,10 @@ async page => {
 
   await switchRole('sm')
   await go('Équipe')
+  const developer = page.getByRole('article').filter({ hasText: 'Démo DEV' })
+  await developer.getByText('Gérer le membre').click()
   await field('Disponibilité (%) — Démo DEV').fill('80')
-  await page.getByRole('article').filter({ hasText: 'Démo DEV' }).getByRole('button').click()
+  await developer.getByRole('button', { name: 'Enregistrer' }).click()
   await check('Équipe', 'Disponibilité actuelle · 80 %')
   await go('Backlog')
   await field('Objectif du sprint').fill('Réserver une salle disponible')

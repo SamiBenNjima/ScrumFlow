@@ -36,6 +36,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
   if (response.status === 204) return schema.parse(null)
   if (response.status === 404) throw new NotFound('Ressource introuvable.')
   if (response.status === 409) {
+    if (path.startsWith('/teams/')) throw new Error('Conflit dans l’équipe. Vérifiez le compte, les dates ou les affectations.')
     if (path.endsWith('/state')) throw new Error('Clôturez le sprint actif avant de terminer ou d’archiver le projet.')
     if (path.endsWith('/budget')) throw new Error('Un budget existe déjà.')
     if (path.endsWith('/reject')) throw new Error('Ce livrable a déjà été traité.')

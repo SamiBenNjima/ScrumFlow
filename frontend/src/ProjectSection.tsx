@@ -13,8 +13,9 @@ import { Deliverables } from './Deliverables'
 import { ProjectSummary } from './ProjectSummary'
 import { team as teamSummary } from './Workspace'
 import { Cover } from './Projects'
-import { Form, useOperation } from './ProjectOperations'
-import { Bars, Distribution } from './Analytics'
+import { Team } from './Team'
+import { Workspace } from './Workspace'
+import { Distribution } from './Analytics'
 
 const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
   kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques',
@@ -39,6 +40,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
     {projects.isPending && <p>Chargement…</p>}
     {projects.isError && <p role="alert">Impossible de charger les projets.</p>}
     {projects.data?.length === 0 && <p>Aucun projet.</p>}
+    {section === 'teams' && <Workspace />}
     {project && <>
       <div className="project-context">
         <div><h1>{project.name}</h1>
@@ -62,10 +64,10 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
             }}><Cover item={p} /><strong>{p.name}</strong></button>)}
         </div>
       </dialog>}
-      {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}
+      {section === 'teams' && <Team key={project.id} projectId={project.id} archived={project.archived} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} path={routes.stakeholders.replace('{id}', project.id)} />}
       {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
-      {section === 'kanban' && <Kanban key={project.id} projectId={project.id} />}
+      {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} />}
       {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
@@ -75,63 +77,6 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
         active={project.status === 'ACTIF' && !project.archived} />}
     </>}
   </>
-}
-
-const member = z.object({
-  userId: z.uuid(), name: z.string(), role: z.string(),
-  availabilityPercent: z.number().int().min(0).max(100),
-})
-const team = z.object({ name: z.string(), members: z.array(member) })
-
-function Team({ path }: { path: string }) {
-  const operation = useOperation(path, team, member, path + '/members')
-  const { query } = operation
-  if (query.isPending) return <p>Chargement…</p>
-  if (query.isError) return <p role="alert">Impossible de charger l’équipe.</p>
-  return <>
-    <h2>{query.data.name}</h2>
-    {query.data.members.length > 0 && <article>
-      <h2>Disponibilité de l’équipe</h2>
-      <Bars scale={100} format={value => value + ' %'} entries={query.data.members.map(person => ({
-        label: person.name + ' · ' + person.role, value: person.availabilityPercent,
-      }))} />
-    </article>}
-    {auth.hasRealmRole('SM') && <details>
-      <summary>Ajouter un membre</summary>
-      <Form operation={operation} button="Ajouter le membre">
-        <Field label="Nom du membre" name="name" required maxLength={100} />
-        <label>Rôle <select name="role"><option value="DEV">Développeur</option>
-          <option value="SM">Scrum Master</option><option value="PO">Product Owner</option></select></label>
-      </Form>
-    </details>}
-    {query.data.members.map(person => <Member key={person.userId} person={person} path={path} />)}
-  </>
-}
-
-function Member({ person, path }: { person: z.infer<typeof member>; path: string }) {
-  const cache = useQueryClient()
-  const save = useMutation({
-    mutationFn: (availabilityPercent: number) =>
-      request(path + '/members/' + person.userId, member, undefined,
-        { method: 'PATCH', data: { availabilityPercent } }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
-  })
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    save.mutate(Number(new FormData(event.currentTarget).get('percent')))
-  }
-  return <article>
-    <h2>{person.name} · {person.role}</h2>
-    <p>Disponibilité actuelle · {person.availabilityPercent} %</p>
-    {auth.hasRealmRole('SM') && <form onSubmit={submit}>
-      <Field key={person.availabilityPercent} name="percent" label={'Disponibilité (%) — ' + person.name}
-        type="number" required min={0} max={100} step={1} defaultValue={person.availabilityPercent}
-        onChange={() => save.reset()} disabled={save.isPending} />
-      <button disabled={save.isPending}>Enregistrer</button>
-      {save.isSuccess && <span role="status">Disponibilité enregistrée.</span>}
-      {save.isError && <span role="alert">{save.error.message}</span>}
-    </form>}
-  </article>
 }
 
 const level = z.enum(['FAIBLE', 'MOYEN', 'ELEVE'])

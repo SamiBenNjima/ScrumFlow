@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { request } from './api'
+import { roster } from './Workspace'
 import { auth } from './auth'
 import { useBacklog } from './Backlog'
 import { Bars, Distribution } from './Analytics'
@@ -13,16 +14,18 @@ const card = task.extend({ id: z.uuid() })
 export const board = z.object({ frozen: z.boolean(), tasks: z.array(card) })
 export const report = z.object({ goal: z.string(), velocity: z.number(), done: z.array(task), unfinished: z.array(task) })
 
-export function Kanban({ projectId }: { projectId: string }) {
+export function Kanban({ projectId, teamId }: { projectId: string; teamId: string }) {
   const query = useBacklog(projectId)
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger le sprint.</p>
   const active = query.data.activeSprint
   if (!active) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
-  return <Board key={active.details.id} id={active.details.id} goal={active.details.goal} />
+  return <Board teamId={teamId} key={active.details.id} id={active.details.id} goal={active.details.goal} />
 }
 
-function Board({ id, goal }: { id: string; goal: string }) {
+function Board({ id, goal, teamId }: { id: string; goal: string; teamId: string }) {
+  const teamPath = '/teams/' + teamId
+  const team = useQuery({ queryKey: [teamPath], queryFn: ({ signal }) => request(teamPath, roster, signal) })
   const cache = useQueryClient()
   const path = '/sprints/' + id
   const query = useQuery({
@@ -40,6 +43,7 @@ function Board({ id, goal }: { id: string; goal: string }) {
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger le tableau.</p>
   const { tasks, frozen } = query.data
+  const owners = new Map(team.data?.assignments.map(a => [a.taskId, team.data?.members.find(m => m.userId === a.userId)?.name]))
   return <>
     <h2>{goal}</h2>
     <Distribution title="Avancement du sprint" unit=" pts" entries={Object.entries(columns).map(([status, label]) => ({
@@ -50,7 +54,7 @@ function Board({ id, goal }: { id: string; goal: string }) {
         <h3>{name} <span className="column-count">{tasks.filter(t => t.status === status).length}</span></h3>
         {tasks.filter(item => item.status === status).map(item => <article key={item.id}>
           <strong>{item.title}</strong>
-          <p>{item.points} points</p>
+          <p>{item.points} points {owners.has(item.id) && ' · ' + owners.get(item.id)}</p>
           {auth.hasRealmRole('DEV') && !frozen && <label>Statut
             <select aria-label={'Statut — ' + item.title} value={status} disabled={move.isPending}
               onChange={e => move.mutate({ id: item.id, status: e.target.value })}>

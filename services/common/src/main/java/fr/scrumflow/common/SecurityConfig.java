@@ -29,7 +29,12 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects", "/api/v1/projects/*/stories",
                     "/api/v1/projects/*/budget", "/api/v1/deliverables/*/reject").hasRole("PO")
-                .requestMatchers(HttpMethod.POST, "/api/v1/teams", "/api/v1/teams/*/members").hasRole("SM")
+                .requestMatchers(HttpMethod.POST, "/api/v1/teams", "/api/v1/teams/*/members",
+                    "/api/v1/teams/*/members/*/absences", "/api/v1/teams/*/members/*/remove",
+                    "/api/v1/teams/*/tasks/*").hasRole("SM")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/teams/*/members/*/absences/*").hasRole("SM")
+                .requestMatchers(HttpMethod.POST, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*", "/api/v1/projects/*/state").hasRole("PO")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/stakeholders/*").hasRole("PO")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/risks/*").hasRole("SM")

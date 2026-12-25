@@ -1,0 +1,40 @@
+.roster-head, .assignment, .roster-stats {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.roster-head, .assignment { justify-content: space-between; }
+.roster-head details { margin: .5rem 0; }
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+  align-items: start;
+}
+.roster-grid article { margin: 0; }
+.roster-grid .roster-head { justify-content: start; color: #526782; }
+.roster-grid h2 { color: #142c3a; }
+.initials {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: #e1eaff;
+  color: #245cce;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.roster-grid article:nth-child(even) .initials { background: #d9f6ec; color: #0a6251; }
+.roster-overview { margin-top: 1rem; background: linear-gradient(110deg, white, #edf4ff); }
+.roster-stats { margin-top: 1rem; color: #49617d; font-size: .88rem; }
+.roster-stats div { flex: 1 1 6rem; }
+.roster-stats strong { display: block; color: #245cce; font-size: 1.5rem; }
+.roster progress { width: 100%; accent-color: #306dec; height: .7rem; }
+.roster details { padding: .75rem; margin-bottom: 0; }
+.roster summary { cursor: pointer; color: #245cce; font-weight: 600; }
+.roster select, .roster input { min-width: 0; max-width: 100%; }
+.roster .remove { background: #fff0ef; color: #9b2e2a; }
+.assignment { border-top: 1px solid #e1e9f4; padding: 1rem 0; margin-top: .5rem; }

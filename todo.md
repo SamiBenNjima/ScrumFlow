@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 3. Équipe
-- Cartes avec avatar, rôle, disponibilité, tâches et capacité du prochain sprint.
-- Lier les membres aux comptes Keycloak.
-- Modifier les rôles, retirer et réaffecter les tâches, gérer les absences.
-- Regrouper la création et la gestion des équipes dans Équipe.
-
 ## 4. Parties prenantes
 - Annuaire avec recherche et filtres par type, intérêt et influence.
 - Matrice intérêt–influence interactive.

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { project, getProjects, request } from './api'
 import { auth } from './auth'
-import { team, Workspace } from './Workspace'
+import { team } from './Workspace'
 import { Field } from './Field'
 import routes from '../../contracts/routes.json'
 import './projects.css'
@@ -131,7 +131,6 @@ export function Projects() {
       <h1>Projets <span>{visible.length}</span></h1>
       {manage && <button className="primary" onClick={() => setEditor('new')}>+ Créer un projet</button>}
     </div>
-    {auth.hasRealmRole('SM') && <Workspace />}
     <div className="project-filters">
       <input type="search" aria-label="Rechercher un projet" placeholder="Rechercher un projet" value={filter}
         onChange={e => setFilter(e.target.value)} />

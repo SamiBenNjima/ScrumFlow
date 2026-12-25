@@ -17,6 +17,7 @@ async page => {
   }
   page.setDefaultTimeout(12000)
   await role('sm')
+  await click('Équipe')
   await click('Créer une équipe')
   await field('Nom de l’équipe').fill('Équipe Mobilité')
   await click('Créer l’équipe')
