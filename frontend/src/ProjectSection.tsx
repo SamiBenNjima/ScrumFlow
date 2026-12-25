@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
@@ -15,7 +16,8 @@ const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts:
   deliverables: 'Livrables', summary: 'Synthèse du projet' }
 
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
-  const [id, select] = useState('')
+  const [params, setParams] = useSearchParams()
+  const id = params.get('project')
   const projects = useQuery({ queryKey: ['projects'], queryFn: ({ signal }) => getProjects(signal) })
   const project = projects.data?.find(p => p.id === id) ?? projects.data?.[0]
   return <>
@@ -24,7 +26,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
     {projects.isError && <p role="alert">Impossible de charger les projets.</p>}
     {projects.data?.length === 0 && <p>Aucun projet.</p>}
     {project && <>
-      <label>Projet <select value={project.id} onChange={e => select(e.target.value)}>
+      <label>Projet <select value={project.id} onChange={e => setParams({ project: e.target.value })}>
         {projects.data?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select></label>
       {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}

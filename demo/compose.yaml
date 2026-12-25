@@ -1,0 +1,30 @@
+# Surcharge utilisée uniquement avec -p scrumflow-demo.
+services:
+  postgres:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+  rabbitmq:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/rabbitmq
+  planning:
+    image: scrumflow-planning
+  teams:
+    image: scrumflow-teams
+  stakeholders:
+    image: scrumflow-stakeholders
+  artifacts:
+    image: scrumflow-artifacts
+  reporting:
+    image: scrumflow-reporting
+  resources:
+    image: scrumflow-resources
+  risks:
+    image: scrumflow-risks
+  finance:
+    image: scrumflow-finance
+  deliverables:
+    image: scrumflow-deliverables
+  web:
+    image: scrumflow-web

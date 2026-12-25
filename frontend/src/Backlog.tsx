@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
@@ -53,6 +54,7 @@ export function Backlog({ projectId, active }: { projectId: string; active: bool
       <p>Du {activeSprint.details.startDate} au {activeSprint.details.endDate}</p>
       <p>{total(activeSprint.stories)} / {activeSprint.details.capacity} points</p>
       <StoryList stories={activeSprint.stories} />
+      <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
     </article>}
     <article>
       <h2>Stories disponibles</h2>

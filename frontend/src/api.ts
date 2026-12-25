@@ -10,6 +10,8 @@ const projects = z.array(z.object({
   status: z.enum(['ACTIF', 'INITIALISE', 'TERMINE']),
 }))
 
+export class PendingResult extends Error {}
+
 export async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal,
   write?: { method: 'POST' | 'PATCH'; data?: object }) {
   await auth.updateToken(30)
@@ -19,6 +21,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     body: write ? JSON.stringify(write.data) : undefined,
     signal,
   })
+  if (response.status === 202) throw new PendingResult('Génération en cours.')
   if (response.status === 409) {
     if (path.endsWith('/deliverables')) throw new Error('Cette version existe déjà pour ce projet.')
     if (path.endsWith('/reservations')) throw new Error('Cette salle est déjà réservée sur ce créneau.')

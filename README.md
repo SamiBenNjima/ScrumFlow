@@ -2,6 +2,8 @@
 
 ## Démarrage local
 
+Pour la soutenance, consulter le [guide de démonstration](demo/README.md). Il contient le parcours des dix domaines, les commandes de remise à zéro de la démo isolée et le test automatisé dans Edge.
+
 Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les dix domaines sont accessibles depuis l’interface et utilisent Keycloak ou les API Spring Boot.
 
 Depuis la racine du dépôt, démarrer Docker Desktop puis lancer `docker compose up --build -d --wait`. Le service `databases` initialise les bases puis s’arrête avec le code 0. Ouvrir [ScrumFlow](http://localhost:8180) et se connecter avec `po`, `sm` ou `dev`. Le mot de passe des comptes locaux est `Scrumflow-demo-1`. Les comptes et les réglages de développement sont réservés à la démo locale.

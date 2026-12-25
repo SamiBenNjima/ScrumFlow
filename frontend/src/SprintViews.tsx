@@ -17,8 +17,8 @@ export function Kanban({ projectId }: { projectId: string }) {
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger le sprint.</p>
   const active = query.data.activeSprint
-  if (!active) return <p>Aucun sprint actif. <Link to="/reporting">Voir les rapports</Link></p>
-  return <Board id={active.details.id} goal={active.details.goal} />
+  if (!active) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
+  return <Board key={active.details.id} id={active.details.id} goal={active.details.goal} />
 }
 
 function Board({ id, goal }: { id: string; goal: string }) {
@@ -75,19 +75,17 @@ export function Reports({ projectId }: { projectId: string }) {
     <label>Sprint <select value={id} onChange={e => select(e.target.value)}>
       {sprints.map(s => <option key={s.id} value={s.id}>{s.goal} · {s.endDate}</option>)}
     </select></label>
-    <Summary key={id} id={id} />
+    <Summary key={id} id={id} projectId={projectId} />
   </>
 }
 
-function Summary({ id }: { id: string }) {
+function Summary({ id, projectId }: { id: string; projectId: string }) {
   const path = '/sprints/' + id
   const result = useQuery({
     queryKey: [path, 'report'], queryFn: ({ signal }) => request(path + '/report', report, signal),
-    retry: 5, retryDelay: 1000,
   })
   const increment = useQuery({
     queryKey: [path, 'increment'], queryFn: ({ signal }) => request(path + '/increment', z.array(task), signal),
-    retry: 5, retryDelay: 1000,
   })
   if (result.isPending || increment.isPending) return <p role="status">Génération du rapport et de l’incrément…</p>
   if (result.isError || increment.isError) return <p role="alert">Résultats indisponibles. <button onClick={() => {
@@ -109,7 +107,7 @@ function Summary({ id }: { id: string }) {
       <h2>Stories à reprendre</h2>
       {unfinished.map(t => <p key={t.title}>{t.title} · {t.points} points · {columns[t.status]}</p>)}
       {!unfinished.length && <p>Aucune story inachevée.</p>}
-      <Link to="/artifacts">Voir le backlog</Link>
+      <Link to={'/artifacts?project=' + projectId}>Voir le backlog</Link>
     </article>
   </>
 }

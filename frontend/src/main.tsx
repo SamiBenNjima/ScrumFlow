@@ -1,13 +1,16 @@
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { auth, logout } from './auth'
-import { getProjects } from './api'
+import { getProjects, PendingResult } from './api'
 import { ProjectSection } from './ProjectSection'
 import './style.css'
 
 const root = createRoot(document.getElementById('root')!)
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+const queryClient = new QueryClient({ defaultOptions: { queries: {
+  retry: (count, error) => error instanceof PendingResult && count < 10,
+  retryDelay: 1000,
+} } })
 const role = () => ['PO', 'SM', 'DEV'].find(name => auth.hasRealmRole(name))
 
 function Projects() {
@@ -26,6 +29,7 @@ function Projects() {
           <span className="status">{{ ACTIF: 'Actif', INITIALISE: 'Initialisé', TERMINE: 'Terminé' }[project.status]}</span>
           <h2>{project.name}</h2>
           <p>{project.description}</p>
+          <Link className="summary-link" to={'/summary?project=' + project.id}>Voir la synthèse</Link>
         </article>
       ))}
     </>

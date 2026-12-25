@@ -19,8 +19,16 @@ public class ProjectAccess {
     }
 
     public void requireProject(UUID id, String token) {
+        require("/api/v1/projects/{id}", id, token);
+    }
+
+    public void requireClosure(UUID id, String token) {
+        require("/api/v1/sprints/{id}/closure", id, token);
+    }
+
+    private void require(String route, UUID id, String token) {
         try {
-            planning.get().uri("/api/v1/projects/{id}", id)
+            planning.get().uri(route, id)
                 .header(HttpHeaders.AUTHORIZATION, token).retrieve().toBodilessEntity();
         } catch (HttpClientErrorException.NotFound e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);

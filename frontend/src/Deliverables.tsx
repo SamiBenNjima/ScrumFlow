@@ -75,7 +75,7 @@ export function ProjectSummary({ projectId }: Props) {
         <p>Solde · {amount(finances.data.remaining)}</p>
         <p>Dépenses · {amount(finances.data.spent)} sur {amount(finances.data.initialAmount)}</p>
       </>}
-      <Link to="/finance">Voir le budget</Link>
+      <Link to={'/finance?project=' + projectId}>Voir le budget</Link>
     </article>
     <article>
       <h2>Risques</h2>
@@ -83,7 +83,7 @@ export function ProjectSummary({ projectId }: Props) {
       {risks.isPending && <p>Chargement…</p>}
       {risks.data?.length === 0 && <p>Aucun risque déclaré.</p>}
       {risks.data?.map(r => <p key={r.id}>{r.description} · {r.score} / 25</p>)}
-      <Link to="/risks">Voir les risques</Link>
+      <Link to={'/risks?project=' + projectId}>Voir les risques</Link>
     </article>
     <article>
       <h2>Livrables</h2>
@@ -91,7 +91,7 @@ export function ProjectSummary({ projectId }: Props) {
       {items.isPending && <p>Chargement…</p>}
       {items.data?.length === 0 && <p>Aucun livrable.</p>}
       {items.data?.map(d => <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : 'En attente'}</p>)}
-      <Link to="/deliverables">Voir les livrables</Link>
+      <Link to={'/deliverables?project=' + projectId}>Voir les livrables</Link>
     </article>
     <article>
       <h2>Dernier sprint clôturé</h2>
@@ -99,7 +99,7 @@ export function ProjectSummary({ projectId }: Props) {
       {backlog.isError && <p role="alert">Sprints indisponibles.</p>}
       {backlog.data && !latest && <p>Aucun sprint clôturé.</p>}
       {latest && <SprintPanel id={latest.id} />}
-      <Link to="/reporting">Voir les rapports</Link>
+      <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link>
     </article>
   </div>
 }

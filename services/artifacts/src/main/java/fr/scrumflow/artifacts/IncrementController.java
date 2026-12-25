@@ -5,18 +5,20 @@ import fr.scrumflow.common.SprintClos.Task;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import fr.scrumflow.common.ProjectAccess;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 class IncrementController {
     private final JdbcClient db;
     private final JsonMapper json;
+    private final ProjectAccess planning;
 
-    IncrementController(JdbcClient db, JsonMapper json) {
+    IncrementController(JdbcClient db, JsonMapper json, ProjectAccess planning) {
+        this.planning = planning;
         this.db = db;
         this.json = json;
     }
@@ -30,10 +32,14 @@ class IncrementController {
     }
 
     @GetMapping("/api/v1/sprints/{id}/increment")
-    List<Task> increment(@PathVariable UUID id) {
+    ResponseEntity<List<Task>> increment(@PathVariable UUID id, @RequestHeader("Authorization") String token) {
         String data = db.sql("SELECT payload FROM increments WHERE sprint_id = :id")
             .param("id", id).query(String.class).optional()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return List.of(json.readValue(data, Task[].class));
+            .orElse(null);
+        if (data == null) {
+            planning.requireClosure(id, token);
+            return ResponseEntity.accepted().header("Retry-After", "1").build();
+        }
+        return ResponseEntity.ok(List.of(json.readValue(data, Task[].class)));
     }
 }

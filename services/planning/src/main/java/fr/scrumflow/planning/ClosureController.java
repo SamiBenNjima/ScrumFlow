@@ -32,6 +32,15 @@ class ClosureController {
         return stories;
     }
 
+    @GetMapping("/closure")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void requireClosure(@PathVariable UUID id) {
+        if (db.sql("SELECT sprint_id FROM sprint_closures WHERE sprint_id = :id")
+                .param("id", id).query(UUID.class).optional().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
     @PostMapping("/close")
     @Transactional
     SprintClos close(@PathVariable UUID id, @RequestHeader("Authorization") String token) {

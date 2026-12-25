@@ -5,18 +5,20 @@ import fr.scrumflow.common.SprintClos.Task;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import fr.scrumflow.common.ProjectAccess;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 class ReportController {
     private final JdbcClient db;
     private final JsonMapper json;
+    private final ProjectAccess planning;
 
-    ReportController(JdbcClient db, JsonMapper json) {
+    ReportController(JdbcClient db, JsonMapper json, ProjectAccess planning) {
+        this.planning = planning;
         this.db = db;
         this.json = json;
     }
@@ -33,11 +35,15 @@ class ReportController {
     }
 
     @GetMapping("/api/v1/sprints/{id}/report")
-    Report report(@PathVariable UUID id) {
+    ResponseEntity<Report> report(@PathVariable UUID id, @RequestHeader("Authorization") String token) {
         String data = db.sql("SELECT payload FROM reports WHERE sprint_id = :id")
             .param("id", id).query(String.class).optional()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return json.readValue(data, Report.class);
+            .orElse(null);
+        if (data == null) {
+            planning.requireClosure(id, token);
+            return ResponseEntity.accepted().header("Retry-After", "1").build();
+        }
+        return ResponseEntity.ok(json.readValue(data, Report.class));
     }
 
     record Report(String goal, int velocity, List<Task> done, List<Task> unfinished) {}
