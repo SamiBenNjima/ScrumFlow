@@ -1,0 +1,38 @@
+import { z } from 'zod'
+import routes from '../../contracts/routes.json'
+import { auth } from './auth'
+
+const projects = z.array(z.object({
+  id: z.uuid(),
+  teamId: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  status: z.enum(['ACTIF', 'INITIALISE', 'TERMINE']),
+}))
+
+export async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal,
+  write?: { method: 'POST' | 'PATCH'; data: object }) {
+  await auth.updateToken(30)
+  const response = await fetch('/api/v1' + path, {
+    headers: { Authorization: 'Bearer ' + auth.token, 'Content-Type': 'application/json' },
+    method: write?.method,
+    body: write ? JSON.stringify(write.data) : undefined,
+    signal,
+  })
+  if (response.status === 409) {
+    if (path.endsWith('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
+    const error = await response.json()
+    if (error.code === 'CAPACITY_EXCEEDED') {
+      throw new Error(`Sprint refusé. ${error.points} points sélectionnés pour une capacité de ${error.capacity}.`)
+    }
+    throw new Error('Un sprint est déjà actif ou le projet est indisponible.')
+  }
+  if (response.status === 403) throw new Error('Accès refusé.')
+  if (response.status === 400) throw new Error('Vérifiez les valeurs saisies.')
+  if (!response.ok) throw new Error('Erreur API ' + response.status)
+  return schema.parse(await response.json())
+}
+
+export function getProjects(signal: AbortSignal) {
+  return request(routes.planning, projects, signal)
+}

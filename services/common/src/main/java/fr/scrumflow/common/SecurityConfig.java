@@ -1,0 +1,39 @@
+package fr.scrumflow.common;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import java.util.List;
+import java.util.Map;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+    @Bean
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        var converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Map<String, Object> realm = jwt.getClaimAsMap("realm_access");
+            if (realm == null || !(realm.get("roles") instanceof List<?> roles)) return List.of();
+            return roles.stream().<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
+        });
+        return http
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(requests -> requests
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/stakeholders").hasRole("PO")
+                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/sprints").hasAnyRole("SM", "PO")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/teams/*/members/*").hasRole("SM")
+                .requestMatchers(HttpMethod.GET, "/api/v1/**").hasAnyRole("PO", "SM", "DEV")
+                .requestMatchers("/api/v1/**").denyAll()
+                .anyRequest().authenticated())
+            .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
+            .build();
+    }
+}

@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: artifacts
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8181/realms/scrumflow
+          jwk-set-uri: ${KEYCLOAK_INTERNAL:http://localhost:8181}/realms/scrumflow/protocol/openid-connect/certs
+          audiences: scrumflow-api

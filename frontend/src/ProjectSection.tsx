@@ -1,0 +1,125 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import routes from '../../contracts/routes.json'
+import { auth } from './auth'
+import { getProjects, request } from './api'
+import { Field } from './Field'
+import { Backlog } from './Backlog'
+
+const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog' }
+
+export function ProjectSection({ section }: { section: keyof typeof titles }) {
+  const [id, select] = useState('')
+  const projects = useQuery({ queryKey: ['projects'], queryFn: ({ signal }) => getProjects(signal) })
+  const project = projects.data?.find(p => p.id === id) ?? projects.data?.[0]
+  return <>
+    <h1>{titles[section]}</h1>
+    {projects.isPending && <p>Chargement…</p>}
+    {projects.isError && <p role="alert">Impossible de charger les projets.</p>}
+    {projects.data?.length === 0 && <p>Aucun projet.</p>}
+    {project && <>
+      <label>Projet <select value={project.id} onChange={e => select(e.target.value)}>
+        {projects.data?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select></label>
+      {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}
+      {section === 'stakeholders' && <Stakeholders key={project.id} path={routes.stakeholders.replace('{id}', project.id)} />}
+      {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={project.status === 'ACTIF'} />}
+    </>}
+  </>
+}
+
+const member = z.object({
+  userId: z.uuid(), name: z.string(), role: z.string(),
+  availabilityPercent: z.number().int().min(0).max(100),
+})
+const team = z.object({ name: z.string(), members: z.array(member) })
+
+function Team({ path }: { path: string }) {
+  const query = useQuery({
+    queryKey: [path], queryFn: ({ signal }) => request(path, team, signal),
+  })
+  if (query.isPending) return <p>Chargement…</p>
+  if (query.isError) return <p role="alert">Impossible de charger l’équipe.</p>
+  return <>
+    <h2>{query.data.name}</h2>
+    {query.data.members.map(person => <Member key={person.userId} person={person} path={path} />)}
+  </>
+}
+
+function Member({ person, path }: { person: z.infer<typeof member>; path: string }) {
+  const cache = useQueryClient()
+  const save = useMutation({
+    mutationFn: (availabilityPercent: number) =>
+      request(path + '/members/' + person.userId, member, undefined,
+        { method: 'PATCH', data: { availabilityPercent } }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    save.mutate(Number(new FormData(event.currentTarget).get('percent')))
+  }
+  return <article>
+    <h2>{person.name} · {person.role}</h2>
+    <p>Disponibilité actuelle · {person.availabilityPercent} %</p>
+    {auth.hasRealmRole('SM') && <form onSubmit={submit}>
+      <Field key={person.availabilityPercent} name="percent" label={'Disponibilité (%) — ' + person.name}
+        type="number" required min={0} max={100} step={1} defaultValue={person.availabilityPercent}
+        onChange={() => save.reset()} disabled={save.isPending} />
+      <button disabled={save.isPending}>Enregistrer</button>
+      {save.isSuccess && <span role="status">Disponibilité enregistrée.</span>}
+      {save.isError && <span role="alert">{save.error.message}</span>}
+    </form>}
+  </article>
+}
+
+const level = z.enum(['FAIBLE', 'MOYEN', 'ELEVE'])
+const stakeholder = z.object({
+  id: z.uuid(), name: z.string(), type: z.enum(['CLIENT', 'SPONSOR']),
+  email: z.email(), interest: level, influence: level,
+})
+const levels = { FAIBLE: 'Faible', MOYEN: 'Moyen', ELEVE: 'Élevé' }
+
+function Stakeholders({ path }: { path: string }) {
+  const cache = useQueryClient()
+  const query = useQuery({
+    queryKey: [path], queryFn: ({ signal }) => request(path, z.array(stakeholder), signal),
+  })
+  const save = useMutation({
+    mutationFn: (data: object) => request(path, stakeholder, undefined, { method: 'POST', data }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    save.mutate(Object.fromEntries(new FormData(form)), { onSuccess: () => form.reset() })
+  }
+  return <>
+    {auth.hasRealmRole('PO') && <article>
+      <h2>Ajouter une partie prenante</h2>
+      <form onSubmit={submit} onChange={() => save.reset()}>
+        <Field name="name" label="Nom" required maxLength={150} pattern=".*\S.*" />
+        <Field name="email" label="E-mail" type="email" required maxLength={254} />
+        <label>Type <select name="type"><option value="CLIENT">Client</option>
+          <option value="SPONSOR">Sponsor</option></select></label>
+        {['interest', 'influence'].map(key => <label key={key}>
+          {key === 'interest' ? 'Intérêt' : 'Influence'}
+          <select name={key} defaultValue="MOYEN">
+            {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>)}
+        <button disabled={save.isPending}>Ajouter</button>
+        {save.isSuccess && <span role="status">Partie prenante ajoutée.</span>}
+        {save.isError && <span role="alert">{save.error.message}</span>}
+      </form>
+    </article>}
+    {query.isPending && <p>Chargement…</p>}
+    {query.isError && <p role="alert">Impossible de charger les parties prenantes.</p>}
+    {query.data?.length === 0 && <p>Aucune partie prenante.</p>}
+    {query.data?.map(item => <article key={item.id}>
+      <h2>{item.name} · {item.type === 'CLIENT' ? 'Client' : 'Sponsor'}</h2>
+      <p>{item.email}</p>
+      <p>Intérêt {levels[item.interest]} · Influence {levels[item.influence]}</p>
+    </article>)}
+  </>
+}

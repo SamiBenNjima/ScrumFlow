@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: stakeholders
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stakeholders}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8181/realms/scrumflow
+          jwk-set-uri: ${KEYCLOAK_INTERNAL:http://localhost:8181}/realms/scrumflow/protocol/openid-connect/certs
+          audiences: scrumflow-api

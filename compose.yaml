@@ -1,0 +1,135 @@
+name: scrumflow
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: planning
+      POSTGRES_USER: planning
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+    volumes:
+      - planning-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U planning -d planning"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  databases:
+    image: postgres:17-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+    volumes:
+      - ./infra/databases.sql:/databases.sql:ro
+    entrypoint: ["sh", "-ec", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h postgres -U planning -d planning -v ON_ERROR_STOP=1 -f /databases.sql"]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://localhost:8181
+    ports:
+      - "127.0.0.1:8181:8080"
+    volumes:
+      - ./infra/realm.json:/opt/keycloak/data/import/realm.json:ro
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  planning:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: planning
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/planning
+      DB_USER: planning
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  teams:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: teams
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/teams
+      DB_USER: teams
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  stakeholders:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: stakeholders
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/stakeholders
+      DB_USER: stakeholders
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  artifacts:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: artifacts
+    environment:
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      PLANNING_URL: http://planning:8080
+    depends_on:
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8180:80"
+    depends_on:
+      planning:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      teams:
+        condition: service_healthy
+      stakeholders:
+        condition: service_healthy
+      artifacts:
+        condition: service_healthy
+volumes:
+  planning-data:

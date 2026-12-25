@@ -1,5 +1,45 @@
 # ScrumFlow — Application de Gestion de Projets Informatiques (Scrum)
 
+## Démarrage local
+
+Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les écrans Projets, Équipe, Parties prenantes et Backlog utilisent les API Spring Boot. Les cinq autres écrans métier affichent des exemples simulés.
+
+Depuis la racine du dépôt, démarrer Docker Desktop puis lancer `docker compose up --build -d --wait`. Le service `databases` initialise les bases puis s’arrête avec le code 0. Ouvrir [ScrumFlow](http://localhost:8180) et se connecter avec `po`, `sm` ou `dev`. Le mot de passe des comptes locaux est `Scrumflow-demo-1`. Les comptes et les réglages de développement sont réservés à la démo locale.
+
+Dans **Parties prenantes**, le compte `po` peut ajouter un client ou un sponsor avec son adresse e-mail, son intérêt et son influence. Dans **Équipe**, le compte `sm` peut modifier la disponibilité d’un membre entre 0 et 100 %. Les trois comptes peuvent consulter les deux écrans.
+
+Dans **Backlog**, les comptes `sm` et `po` peuvent planifier un sprint sur un projet actif. Sur une base de démo neuve, saisir un objectif et sélectionner les trois stories. Le serveur refuse 10 points pour une capacité de 8. Retirer la story à 2 points puis démarrer le sprint. Le backlog affiche le sprint actif et les stories disponibles. Un seul sprint peut être actif par projet.
+
+La page Projets doit afficher **Réservation de salles**. La réponse attendue figure dans [projects.json](contracts/projects.json). Une requête sans jeton sur `http://localhost:8180/api/v1/projects` doit renvoyer 401.
+
+Pour travailler sur le front avec Node 24, lancer `npm --prefix frontend ci` puis `npm --prefix frontend run dev` et ouvrir [Vite](http://localhost:5173). Vite relaie les appels API vers le proxy de Compose. Pour compiler le backend hors Docker, utiliser le JDK 21 et `.\mvnw.cmd package`.
+
+Arrêter la démo avec `docker compose down`. Le volume PostgreSQL conserve les données. Les migrations de démonstration sont activées uniquement dans Compose.
+
+### Développement local avec Java et Vite
+
+Pour tester uniquement le service planning avec PostgreSQL et Keycloak dans Docker, utiliser les commandes suivantes dans PowerShell depuis la racine. Pour les écrans Équipe et Parties prenantes, utiliser le lancement Compose complet ci-dessus. Le JDK 21 doit être sélectionné dans `JAVA_HOME`.
+
+```powershell
+docker compose -f compose.yaml -f compose.dev.yaml up -d --wait postgres keycloak
+.\mvnw.cmd package
+$env:DB_URL = 'jdbc:postgresql://127.0.0.1:8182/planning'
+$env:DB_USER = 'planning'
+$env:DB_PASSWORD = 'local-demo-only'
+$env:SPRING_FLYWAY_LOCATIONS = 'classpath:db/migration,classpath:db/demo'
+java -jar services/planning/target/planning-0.1.0-SNAPSHOT.jar --server.port=8183 --server.address=127.0.0.1
+```
+
+Dans un deuxième terminal, démarrer Vite et ouvrir [le projet](http://localhost:5173/planning).
+
+```powershell
+$env:SCRUMFLOW_API = 'http://127.0.0.1:8183'
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
+```
+
+Si `DB_PASSWORD` est défini pour Compose, utiliser la même valeur dans le terminal Java. Arrêter les deux terminaux avec Ctrl+C puis exécuter `docker compose down`.
+
 ## 📌 Présentation
 
 **ScrumFlow** est une application de gestion de projets informatiques basée sur la méthodologie **Scrum**, conçue selon une architecture **microservices** (Java / Spring Boot) et une démarche **Domain-Driven Design (DDD)**.

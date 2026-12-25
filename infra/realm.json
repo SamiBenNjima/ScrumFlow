@@ -1,0 +1,105 @@
+{
+  "realm": "scrumflow",
+  "enabled": true,
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "PO"
+      },
+      {
+        "name": "SM"
+      },
+      {
+        "name": "DEV"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "scrumflow-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:8180/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8180"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/##http://localhost:8180/"
+      },
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "scrumflow-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "po",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "po@scrumflow.test",
+      "firstName": "Démo",
+      "lastName": "PO",
+      "realmRoles": [
+        "PO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Scrumflow-demo-1",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sm",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "sm@scrumflow.test",
+      "firstName": "Démo",
+      "lastName": "SM",
+      "realmRoles": [
+        "SM"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Scrumflow-demo-1",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dev",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "dev@scrumflow.test",
+      "firstName": "Démo",
+      "lastName": "DEV",
+      "realmRoles": [
+        "DEV"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Scrumflow-demo-1",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

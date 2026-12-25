@@ -1,0 +1,112 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import routes from '../../contracts/routes.json'
+import { request } from './api'
+import { auth } from './auth'
+import { Field } from './Field'
+
+const story = z.object({ id: z.uuid(), title: z.string(), points: z.number().int().positive() })
+const sprint = z.object({
+  details: z.object({
+    id: z.uuid(), goal: z.string(), startDate: z.iso.date(), endDate: z.iso.date(),
+    capacity: z.number().int().positive(),
+  }),
+  stories: z.array(story),
+})
+const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable() })
+type Story = z.infer<typeof story>
+
+function dateAfter(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toLocaleDateString('sv-SE')
+}
+
+function total(stories: Story[]) {
+  return stories.reduce((sum, item) => sum + item.points, 0)
+}
+
+export function Backlog({ projectId, active }: { projectId: string; active: boolean }) {
+  const path = routes.artifacts.replace('{id}', projectId)
+  const query = useQuery({
+    queryKey: [path], queryFn: ({ signal }) => request(path, backlog, signal),
+  })
+  if (query.isPending) return <p>Chargement…</p>
+  if (query.isError) return <p role="alert">Impossible de charger le backlog.</p>
+  const { stories, activeSprint } = query.data
+  const canStart = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
+  if (!activeSprint && canStart && stories.length) {
+    return <SprintForm stories={stories} projectId={projectId} path={path} />
+  }
+  const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
+  return <>
+    {activeSprint && <article>
+      <span className="status">Sprint actif</span>
+      <h2>{activeSprint.details.goal}</h2>
+      <p>Du {activeSprint.details.startDate} au {activeSprint.details.endDate}</p>
+      <p>{total(activeSprint.stories)} / {activeSprint.details.capacity} points</p>
+      <StoryList stories={activeSprint.stories} />
+    </article>}
+    <article>
+      <h2>Stories disponibles</h2>
+      <StoryList stories={available} />
+    </article>
+  </>
+}
+
+function StoryList({ stories }: { stories: Story[] }) {
+  return stories.length ? <ul>{stories.map(item =>
+    <li key={item.id}>{item.title} · {item.points} points</li>)}</ul> : <p>Aucune story disponible.</p>
+}
+
+function SprintForm({ stories, projectId, path }: { stories: Story[]; projectId: string; path: string }) {
+  const cache = useQueryClient()
+  const [ids, setIds] = useState<string[]>([])
+  const [capacity, setCapacity] = useState(8)
+  const [startDate, setStartDate] = useState(dateAfter(0))
+  const points = total(stories.filter(item => ids.includes(item.id)))
+  const start = useMutation({
+    mutationFn: (data: object) => request(routes.planning + '/' + projectId + '/sprints',
+      sprint, undefined, { method: 'POST', data }),
+    onSuccess: activeSprint => {
+      cache.setQueryData([path], { stories, activeSprint })
+      return cache.invalidateQueries({ queryKey: [path] })
+    },
+  })
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    start.mutate({ ...fields, capacity, storyIds: ids })
+  }
+
+  return <article>
+    <h2>Planifier un sprint</h2>
+    <form className="sprint-form" onSubmit={submit} onChange={() => start.reset()}>
+      <Field name="goal" label="Objectif du sprint" required maxLength={250} pattern=".*\S.*" />
+      <div className="dates">
+        <Field name="startDate" label="Début" type="date" required value={startDate}
+          onChange={event => setStartDate(event.target.value)} />
+        <Field name="endDate" label="Fin" type="date" required min={startDate} defaultValue={dateAfter(13)} />
+      </div>
+      <Field name="capacity" label="Capacité en points" type="number" required min={1}
+        step={1} value={capacity || ''} onChange={event => setCapacity(Number(event.target.value))} />
+      <fieldset disabled={start.isPending}>
+        <legend>Stories du backlog</legend>
+        {stories.map(item => <label key={item.id}>
+          <input type="checkbox" checked={ids.includes(item.id)}
+            onChange={event => setIds(event.target.checked ? [...ids, item.id] : ids.filter(id => id !== item.id))} />
+          {item.title} · {item.points} points
+        </label>)}
+      </fieldset>
+      <output aria-live="polite" className={points > capacity ? 'overload' : ''}>
+        {points} / {capacity} points · {points > capacity
+          ? 'Dépassement de ' + (points - capacity) + ' points'
+          : 'Reste ' + (capacity - points) + ' points'}
+      </output>
+      <button disabled={!ids.length || start.isPending}>Démarrer le sprint</button>
+      {start.isError && <span role="alert">{start.error.message}</span>}
+    </form>
+  </article>
+}

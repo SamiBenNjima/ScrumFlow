@@ -1,0 +1,5 @@
+INSERT INTO stories (id, project_id, title, points, priority)
+VALUES
+('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Consulter les salles disponibles', 3, 1),
+('40000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'Réserver une salle', 5, 2),
+('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'Recevoir une confirmation par e-mail', 2, 3);

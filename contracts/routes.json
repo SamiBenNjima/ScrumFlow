@@ -1,0 +1,12 @@
+{
+  "identity": "http://localhost:8181/realms/scrumflow/protocol/openid-connect/userinfo",
+  "teams": "/teams",
+  "stakeholders": "/projects/{id}/stakeholders",
+  "planning": "/projects",
+  "artifacts": "/projects/{id}/backlog",
+  "resources": "/projects/{id}/reservations",
+  "finance": "/projects/{id}/budget",
+  "risks": "/projects/{id}/risks",
+  "deliverables": "/projects/{id}/deliverables",
+  "reporting": "/sprints/{id}/report"
+}
