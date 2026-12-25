@@ -2,7 +2,7 @@
 
 ## Démarrage local
 
-Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les écrans Projets, Équipe, Parties prenantes, Backlog, Kanban, Rapports, Ressources, Budget et Risques utilisent les API Spring Boot. L’écran Livrables affiche encore des données simulées.
+Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les dix domaines sont accessibles depuis l’interface et utilisent Keycloak ou les API Spring Boot.
 
 Depuis la racine du dépôt, démarrer Docker Desktop puis lancer `docker compose up --build -d --wait`. Le service `databases` initialise les bases puis s’arrête avec le code 0. Ouvrir [ScrumFlow](http://localhost:8180) et se connecter avec `po`, `sm` ou `dev`. Le mot de passe des comptes locaux est `Scrumflow-demo-1`. Les comptes et les réglages de développement sont réservés à la démo locale.
 
@@ -15,6 +15,10 @@ Dans **Kanban**, le compte `dev` change le statut de chaque tâche. Le compte `s
 Pour le scénario de démo, laisser « Réserver une salle » en cours et terminer « Consulter les salles disponibles ». Le rapport attendu affiche 3 points, une story terminée sur deux et une seule story dans l’incrément.
 
 Dans **Ressources**, sélectionner une salle et saisir le début et la fin du créneau. Les réservations qui se chevauchent pour une même salle sont refusées. Dans **Risques**, la criticité est le produit de la probabilité et de l’impact, chacun sur 5. Dans **Budget**, le compte `po` peut enregistrer une dépense en dinars tunisiens. Le budget de démo est de 1 000 DT. Les [exemples du jour 5](contracts/day5.json) donnent les valeurs du scénario.
+
+Dans **Livrables**, le compte `dev` sélectionne un sprint clôturé, saisit la version et sa description, puis soumet le livrable. Le compte `po` peut valider la version en attente. Une version est unique par projet. Si la version 1.0 existe déjà, utiliser une nouvelle version pour répéter le test.
+
+La **Synthèse** affiche le solde, les risques, les livrables et le dernier sprint clôturé. Pour le scénario complet, vérifier 880 DT, une criticité de 12 sur 25, la version 1.0 validée et une vélocité de 3 points.
 
 La page Projets doit afficher **Réservation de salles**. La réponse attendue figure dans [projects.json](contracts/projects.json). Une requête sans jeton sur `http://localhost:8180/api/v1/projects` doit renvoyer 401.
 

@@ -8,9 +8,11 @@ import { Field } from './Field'
 import { Backlog } from './Backlog'
 import { Kanban, Reports } from './SprintViews'
 import { Resources, Budget, Risks } from './ProjectOperations'
+import { Deliverables, ProjectSummary } from './Deliverables'
 
 const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
-  kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques' }
+  kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques',
+  deliverables: 'Livrables', summary: 'Synthèse du projet' }
 
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [id, select] = useState('')
@@ -33,6 +35,8 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'resources' && <Resources key={project.id} projectId={project.id} />}
       {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
       {section === 'risks' && <Risks key={project.id} projectId={project.id} />}
+      {section === 'deliverables' && <Deliverables key={project.id} projectId={project.id} />}
+      {section === 'summary' && <ProjectSummary key={project.id} projectId={project.id} />}
     </>}
   </>
 }

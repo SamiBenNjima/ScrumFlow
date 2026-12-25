@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-do
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { auth, logout } from './auth'
 import { getProjects } from './api'
-import { previews } from './demo'
 import { ProjectSection } from './ProjectSection'
 import './style.css'
 
@@ -44,6 +43,7 @@ function App() {
       <div className="layout">
         <nav aria-label="Domaines">
           <NavLink to="/planning">Projets</NavLink>
+          <NavLink to="/summary">Synthèse</NavLink>
           <NavLink to="/teams">Équipe</NavLink>
           <NavLink to="/stakeholders">Parties prenantes</NavLink>
           <NavLink to="/artifacts">Backlog</NavLink>
@@ -52,13 +52,14 @@ function App() {
           <NavLink to="/resources">Ressources</NavLink>
           <NavLink to="/finance">Budget</NavLink>
           <NavLink to="/risks">Risques</NavLink>
-          {Object.entries(previews).map(([key, item]) =>
-            <NavLink key={key} to={'/' + key}>{item.title}</NavLink>)}
+          <NavLink to="/deliverables">Livrables</NavLink>
           <NavLink to="/identity">Mon compte</NavLink>
         </nav>
         <main>
           <Routes>
             <Route path="/planning" element={<Projects />} />
+            <Route path="/summary" element={<ProjectSection section="summary" />} />
+            <Route path="/deliverables" element={<ProjectSection section="deliverables" />} />
             <Route path="/teams" element={<ProjectSection section="teams" />} />
             <Route path="/stakeholders" element={<ProjectSection section="stakeholders" />} />
             <Route path="/artifacts" element={<ProjectSection section="artifacts" />} />
@@ -69,11 +70,6 @@ function App() {
             <Route path="/risks" element={<ProjectSection section="risks" />} />
             <Route path="/identity" element={<><h1>Mon compte</h1>
               <article>{auth.tokenParsed?.preferred_username} · {role()}</article></>} />
-            {Object.entries(previews).map(([key, item]) =>
-              <Route key={key} path={'/' + key} element={<>
-                <h1>{item.title}</h1>
-                <article><small>Données simulées</small><h2>{item.label}</h2><p>{item.value}</p></article>
-              </>} />)}
             <Route path="*" element={<Navigate to="/planning" replace />} />
           </Routes>
         </main>

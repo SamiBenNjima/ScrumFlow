@@ -11,15 +11,15 @@ const room = z.object({ id: z.uuid(), name: z.string() })
 const reservation = z.object({ id: z.uuid(), roomId: z.uuid(), startsAt: z.string(), endsAt: z.string() })
 const schedule = z.object({ rooms: z.array(room), reservations: z.array(reservation) })
 const expense = z.object({ id: z.uuid(), category: z.string(), amount: z.number() })
-const budget = z.object({
+export const budget = z.object({
   currency: z.literal('TND'), initialAmount: z.number(), spent: z.number(),
   remaining: z.number(), expenses: z.array(expense),
 })
-const risk = z.object({
+export const risk = z.object({
   id: z.uuid(), description: z.string(), probability: z.number(), impact: z.number(), score: z.number(),
 })
 
-function useOperation<T, U>(path: string, read: z.ZodType<T>, response: z.ZodType<U>, write = path) {
+export function useOperation<T, U>(path: string, read: z.ZodType<T>, response: z.ZodType<U>, write = path) {
   const cache = useQueryClient()
   const query = useQuery({
     queryKey: [path], queryFn: ({ signal }) => request(path, read, signal),
@@ -37,7 +37,7 @@ function useOperation<T, U>(path: string, read: z.ZodType<T>, response: z.ZodTyp
   return { query, save, submit }
 }
 
-function Form({ operation, button, children }: {
+export function Form({ operation, button, children }: {
   operation: Pick<ReturnType<typeof useOperation>, 'save' | 'submit'>
   button: string
   children: ReactNode
@@ -54,7 +54,7 @@ function Form({ operation, button, children }: {
 }
 
 const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-const amount = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' DT'
+export const amount = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' DT'
 
 export function Resources({ projectId }: Props) {
   const operation = useOperation(routes.resources.replace('{id}', projectId), schedule, reservation)

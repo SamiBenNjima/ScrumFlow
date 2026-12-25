@@ -1,0 +1,117 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { z } from 'zod'
+import routes from '../../contracts/routes.json'
+import { request } from './api'
+import { auth } from './auth'
+import { Field } from './Field'
+import { useBacklog } from './Backlog'
+import { amount, budget, Form, risk, useOperation } from './ProjectOperations'
+import { report } from './SprintViews'
+
+type Props = { projectId: string }
+const delivery = z.object({
+  id: z.uuid(), sprintId: z.uuid(), version: z.string(), description: z.string(),
+  status: z.enum(['EN_ATTENTE', 'VALIDE']), submittedBy: z.string(), approvedBy: z.string().nullable(),
+})
+const deliveries = z.array(delivery)
+
+export function Deliverables({ projectId }: Props) {
+  const path = routes.deliverables.replace('{id}', projectId)
+  const operation = useOperation(path, deliveries, delivery)
+  const backlog = useBacklog(projectId)
+  const cache = useQueryClient()
+  const approve = useMutation({
+    mutationFn: (id: string) => request('/deliverables/' + id + '/approve', delivery, undefined, { method: 'POST' }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  const sprints = backlog.data?.closedSprints ?? []
+  if (operation.query.isPending) return <p>Chargement…</p>
+  if (operation.query.isError) return <p role="alert">Impossible de charger les livrables.</p>
+  return <>
+    {auth.hasRealmRole('DEV') && <article>
+      <h2>Soumettre un livrable</h2>
+      {backlog.isError && <p role="alert">Impossible de charger les sprints.</p>}
+      {backlog.isPending && <p>Chargement des sprints…</p>}
+      {backlog.isSuccess && !sprints.length && <p>Clôturez un sprint pour soumettre une version.</p>}
+      {sprints.length > 0 && <Form operation={operation} button="Soumettre">
+        <label>Sprint <select name="sprintId" required>
+          {sprints.map(s => <option key={s.id} value={s.id}>{s.goal} · {s.endDate}</option>)}
+        </select></label>
+        <Field label="Version" name="version" maxLength={40} required />
+        <Field label="Description" name="description" maxLength={1000} required />
+      </Form>}
+    </article>}
+    {approve.isError && <p role="alert">{approve.error.message}</p>}
+    {!operation.query.data.length && <p>Aucun livrable soumis.</p>}
+    {operation.query.data.map(item => <article key={item.id}>
+      <span className="status">{item.status === 'VALIDE' ? 'Validé' : 'En attente de validation'}</span>
+      <h2>Version {item.version}</h2>
+      <p>{item.description}</p>
+      <p>{sprints.find(s => s.id === item.sprintId)?.goal}</p>
+      <p>Soumis par {item.submittedBy}{item.approvedBy && ' · Validé par ' + item.approvedBy}</p>
+      {item.status === 'EN_ATTENTE' && auth.hasRealmRole('PO') &&
+        <button disabled={approve.isPending} onClick={() => approve.mutate(item.id)}>Valider la version {item.version}</button>}
+    </article>)}
+  </>
+}
+
+function usePanel<T>(path: string, schema: z.ZodType<T>) {
+  return useQuery({ queryKey: [path], queryFn: ({ signal }) => request(path, schema, signal) })
+}
+
+export function ProjectSummary({ projectId }: Props) {
+  const backlog = useBacklog(projectId)
+  const latest = backlog.data?.closedSprints[0]
+  const finances = usePanel(routes.finance.replace('{id}', projectId), budget)
+  const risks = usePanel(routes.risks.replace('{id}', projectId), z.array(risk))
+  const items = usePanel(routes.deliverables.replace('{id}', projectId), deliveries)
+  return <div className="summary">
+    <article>
+      <h2>Budget</h2>
+      {finances.isError && <p role="alert">Budget indisponible.</p>}
+      {finances.isPending && <p>Chargement…</p>}
+      {finances.data && <>
+        <p>Solde · {amount(finances.data.remaining)}</p>
+        <p>Dépenses · {amount(finances.data.spent)} sur {amount(finances.data.initialAmount)}</p>
+      </>}
+      <Link to="/finance">Voir le budget</Link>
+    </article>
+    <article>
+      <h2>Risques</h2>
+      {risks.isError && <p role="alert">Risques indisponibles.</p>}
+      {risks.isPending && <p>Chargement…</p>}
+      {risks.data?.length === 0 && <p>Aucun risque déclaré.</p>}
+      {risks.data?.map(r => <p key={r.id}>{r.description} · {r.score} / 25</p>)}
+      <Link to="/risks">Voir les risques</Link>
+    </article>
+    <article>
+      <h2>Livrables</h2>
+      {items.isError && <p role="alert">Livrables indisponibles.</p>}
+      {items.isPending && <p>Chargement…</p>}
+      {items.data?.length === 0 && <p>Aucun livrable.</p>}
+      {items.data?.map(d => <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : 'En attente'}</p>)}
+      <Link to="/deliverables">Voir les livrables</Link>
+    </article>
+    <article>
+      <h2>Dernier sprint clôturé</h2>
+      {backlog.isPending && <p>Chargement…</p>}
+      {backlog.isError && <p role="alert">Sprints indisponibles.</p>}
+      {backlog.data && !latest && <p>Aucun sprint clôturé.</p>}
+      {latest && <SprintPanel id={latest.id} />}
+      <Link to="/reporting">Voir les rapports</Link>
+    </article>
+  </div>
+}
+
+function SprintPanel({ id }: { id: string }) {
+  const result = usePanel(routes.reporting.replace('{id}', id), report)
+  if (result.isPending) return <p>Chargement…</p>
+  if (result.isError) return <p role="alert">Rapport indisponible.</p>
+  const { goal, velocity, done, unfinished } = result.data
+  return <>
+    <p>{goal}</p>
+    <p>Vélocité · {velocity} points</p>
+    <p>{done.length} / {done.length + unfinished.length} stories terminées</p>
+  </>
+}

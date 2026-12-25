@@ -7,7 +7,7 @@ Le module `planning` sert de modèle pour les prochains domaines. Le parent Mave
 3. Créer les migrations sous `db/migration` et les données de démonstration sous `db/demo`. Définir les routes et les contrôles de rôle avant les premières écritures.
 4. Ajouter le service à Compose avec ses variables de connexion et le même Dockerfile. Déclarer les chemins dans Nginx avant d’activer les appels du front. Vérifier la santé et les accès avec et sans jeton.
 
-Les routes de référence figurent dans [routes.json](../contracts/routes.json). Le domaine identité utilise Keycloak. L’écran Livrables utilise les données de `frontend/src/demo.ts` jusqu’au raccordement des services.
+Les routes de référence figurent dans [routes.json](../contracts/routes.json). Le domaine identité utilise Keycloak. Le service deliverables vérifie auprès de planning que le sprint clôturé appartient au projet. Il conserve l’auteur de la soumission et celui de la validation. Un second appel de validation renvoie le livrable déjà validé.
 
 Le service artifacts lit le backlog par REST depuis planning. Planning conserve les estimations et les sélections dans PostgreSQL. Artifacts conserve les tableaux, les tâches et les incréments. Le premier accès au tableau initialise les tâches des sprints antérieurs au Kanban.
 

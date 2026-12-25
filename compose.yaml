@@ -231,6 +231,28 @@ services:
       interval: 3s
       timeout: 3s
       retries: 25
+  deliverables:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: deliverables
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/deliverables
+      DB_USER: deliverables
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
   web:
     build:
       context: .
@@ -255,6 +277,8 @@ services:
       finance:
         condition: service_healthy
       risks:
+        condition: service_healthy
+      deliverables:
         condition: service_healthy
 volumes:
   planning-data:

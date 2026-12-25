@@ -20,6 +20,7 @@
     <module>services/resources</module>
     <module>services/finance</module>
     <module>services/risks</module>
+    <module>services/deliverables</module>
   </modules>
   <properties>
     <java.version>21</java.version>
