@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { auth } from './auth'
-import { request } from './api'
+import { request, NotFound } from './api'
 import { Field } from './Field'
 
 type Props = { projectId: string }
@@ -16,6 +16,7 @@ export const budget = z.object({
   remaining: z.number(), expenses: z.array(expense),
 })
 export const risk = z.object({
+  mitigation: z.string(), closed: z.boolean(),
   id: z.uuid(), description: z.string(), probability: z.number(), impact: z.number(), score: z.number(),
 })
 
@@ -57,7 +58,13 @@ const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { da
 export const amount = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' DT'
 
 export function Resources({ projectId }: Props) {
-  const operation = useOperation(routes.resources.replace('{id}', projectId), schedule, reservation)
+  const path = routes.resources.replace('{id}', projectId)
+  const operation = useOperation(path, schedule, reservation)
+  const cache = useQueryClient()
+  const cancel = useMutation({
+    mutationFn: (id: string) => request(path + '/' + id, z.null(), undefined, { method: 'DELETE' }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
   const { query } = operation
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger les réservations.</p>
@@ -74,10 +81,14 @@ export function Resources({ projectId }: Props) {
       </Form> : <p>Aucune salle enregistrée.</p>}
     </article>
     <h2>Réservations du projet</h2>
+    {cancel.isError && <p role="alert">{cancel.error.message}</p>}
     {!reservations.length && <p>Aucune réservation.</p>}
     {reservations.map(item => <article key={item.id}>
       <h2>{rooms.find(room => room.id === item.roomId)?.name}</h2>
       <p>Du {dateTime(item.startsAt)} au {dateTime(item.endsAt)}</p>
+      {auth.hasRealmRole('SM') && <button disabled={cancel.isPending} onClick={() => {
+        if (window.confirm('Annuler cette réservation ?')) cancel.mutate(item.id)
+      }}>Annuler la réservation</button>}
     </article>)}
   </>
 }
@@ -87,6 +98,9 @@ export function Budget({ projectId }: Props) {
     routes.expenses.replace('{id}', projectId))
   const { query } = operation
   if (query.isPending) return <p>Chargement…</p>
+  if (query.error instanceof NotFound && auth.hasRealmRole('PO')) {
+    return <CreateBudget path={routes.finance.replace('{id}', projectId)} />
+  }
   if (query.isError) return <p role="alert">Budget indisponible pour ce projet.</p>
   const { initialAmount, spent, remaining, expenses } = query.data
   return <>
@@ -109,6 +123,23 @@ export function Budget({ projectId }: Props) {
   </>
 }
 
+function CreateBudget({ path }: { path: string }) {
+  const cache = useQueryClient()
+  const save = useMutation({
+    mutationFn: (data: object) => request(path, budget, undefined, { method: 'POST', data }),
+    onSuccess: value => cache.setQueryData([path], value),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    save.mutate(Object.fromEntries(new FormData(event.currentTarget)))
+  }
+  return <article><h2>Définir le budget initial</h2>
+    <Form operation={{ save, submit }} button="Créer le budget">
+      <Field name="initialAmount" label="Budget initial (DT)" type="number" min="0" step="0.001" required />
+    </Form>
+  </article>
+}
+
 export function Risks({ projectId }: Props) {
   const operation = useOperation(routes.risks.replace('{id}', projectId), z.array(risk), risk)
   const { query } = operation
@@ -129,6 +160,28 @@ export function Risks({ projectId }: Props) {
       <span className="status">Criticité · {item.score} / 25</span>
       <h2>{item.description}</h2>
       <p>Probabilité {item.probability} × Impact {item.impact}</p>
+      <p>{item.closed ? 'Clôturé' : 'Ouvert'} {item.mitigation && '· ' + item.mitigation}</p>
+      {auth.hasRealmRole('SM') && <Mitigation item={item} path={routes.risks.replace('{id}', projectId)} />}
     </article>)}
   </>
+}
+
+function Mitigation({ item, path }: { item: z.infer<typeof risk>; path: string }) {
+  const cache = useQueryClient()
+  const save = useMutation({
+    mutationFn: (data: object) => request(path + '/' + item.id, risk, undefined, { method: 'PATCH', data }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  return <details><summary>Plan de mitigation</summary>
+    <form onSubmit={event => {
+      event.preventDefault()
+      const values = new FormData(event.currentTarget)
+      save.mutate({ mitigation: values.get('plan'), closed: values.has('closed') })
+    }}>
+      <Field label="Action prévue" name="plan" required defaultValue={item.mitigation} maxLength={1000} />
+      <label><input type="checkbox" name="closed" defaultChecked={item.closed} /> Risque clôturé</label>
+      <button disabled={save.isPending}>Enregistrer le plan</button>
+      {save.isError && <p role="alert">{save.error.message}</p>}
+    </form>
+  </details>
 }

@@ -41,6 +41,8 @@ form button { justify-self: start; }
 .summary-link { display: inline-block; margin-top: 1rem; color: #005848; background: #d9eee9; }
 article { overflow-wrap: anywhere; }
 article button { margin-top: .8rem; }
+details { margin: 1rem 0; padding: 1rem; border: 1px solid #dce5e9; border-radius: 8px; background: white; }
+summary { cursor: pointer; color: #005848; font-weight: 600; }
 button:disabled { opacity: .6; cursor: wait; }
 [role="alert"] { color: #9d2525; }
 input { border: 1px solid #9baeb5; border-radius: 6px; padding: .6rem; font: inherit; }

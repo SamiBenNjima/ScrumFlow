@@ -28,7 +28,7 @@ class DeliverableController {
     @GetMapping("/projects/{projectId}/deliverables")
     List<Deliverable> list(@PathVariable UUID projectId) {
         return db.sql("""
-            SELECT id, sprint_id, version, description, status, submitted_by, approved_by
+            SELECT id, sprint_id, version, description, status, submitted_by, approved_by, rejection_reason
             FROM deliverables WHERE project_id = :project ORDER BY submitted_at DESC, id
             """).param("project", projectId).query(Deliverable.class).list();
     }
@@ -47,7 +47,7 @@ class DeliverableController {
             return db.sql("""
                 INSERT INTO deliverables (id, project_id, sprint_id, version, description, status, submitted_by)
                 VALUES (:id, :project, :sprint, :version, :description, 'EN_ATTENTE', :user)
-                RETURNING id, sprint_id, version, description, status, submitted_by, approved_by
+                RETURNING id, sprint_id, version, description, status, submitted_by, approved_by, rejection_reason
                 """).param("id", UUID.randomUUID()).param("project", projectId)
                 .param("sprint", input.sprintId()).param("version", input.version().strip())
                 .param("description", input.description().strip()).param("user", user.getClaimAsString("preferred_username"))
@@ -76,14 +76,14 @@ class DeliverableController {
         return db.sql("""
             UPDATE deliverables SET status = 'VALIDE', approved_by = :user, approved_at = now()
             WHERE id = :id AND status = 'EN_ATTENTE'
-            RETURNING id, sprint_id, version, description, status, submitted_by, approved_by
+            RETURNING id, sprint_id, version, description, status, submitted_by, approved_by, rejection_reason
             """).param("id", id).param("user", user.getClaimAsString("preferred_username"))
             .query(Deliverable.class).optional().orElseGet(() -> existing(id));
     }
 
     private Deliverable existing(UUID id) {
         return db.sql("""
-            SELECT id, sprint_id, version, description, status, submitted_by, approved_by
+            SELECT id, sprint_id, version, description, status, submitted_by, approved_by, rejection_reason
             FROM deliverables WHERE id = :id
             """).param("id", id).query(Deliverable.class).optional()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -91,7 +91,23 @@ class DeliverableController {
 
     record Submission(UUID sprintId, String version, String description) {}
     record Deliverable(UUID id, UUID sprintId, String version, String description, String status,
-                       String submittedBy, String approvedBy) {}
+                       String submittedBy, String approvedBy, String rejectionReason) {}
     record Backlog(List<Sprint> closedSprints) {}
     record Sprint(UUID id) {}
+
+    @PostMapping("/deliverables/{id}/reject")
+    Deliverable reject(@PathVariable UUID id, @AuthenticationPrincipal Jwt user, @RequestBody Rejection input) {
+        if (input.reason() == null || input.reason().isBlank() || input.reason().length() > 1000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return db.sql("""
+            UPDATE deliverables SET status='REJETE', rejection_reason=:reason, approved_by=:user, approved_at=now()
+            WHERE id=:id AND status='EN_ATTENTE'
+            RETURNING id, sprint_id, version, description, status, submitted_by, approved_by, rejection_reason
+            """).param("id", id).param("reason", input.reason().strip())
+            .param("user", user.getClaimAsString("preferred_username")).query(Deliverable.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+    }
+
+    record Rejection(String reason) {}
 }

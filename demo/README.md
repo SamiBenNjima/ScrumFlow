@@ -9,6 +9,10 @@ Depuis la racine du dépôt, démarrer Docker Desktop. Dans PowerShell, utiliser
 | Construire les images et démarrer une démo vierge | `.\demo\demo.ps1 Start` |
 | Réinitialiser uniquement la démo pour la prochaine répétition | `.\demo\demo.ps1 Reset` |
 | Revenir aux données habituelles | `.\demo\demo.ps1 Restore` |
+| Ouvrir le portefeuille fictif persistant | `.\demo\demo.ps1 Workspace` |
+| Explorer le portefeuille dans une démo temporaire | `.\demo\demo.ps1 Explore` |
+
+Le mode Workspace utilise ses propres volumes pour PostgreSQL, RabbitMQ et les comptes Keycloak. Il charge une seule fois trois projets fictifs et conserve les modifications. Les modes Start et Reset reprennent le scénario de soutenance avec un seul projet. Le script `demo/workspace.js` est destiné à une instance Explore neuve et crée un projet supplémentaire.
 
 Attendre le message de disponibilité avant d’ouvrir [ScrumFlow](http://localhost:8180). Après un reset, ouvrir une nouvelle session de navigateur pour renouveler la connexion Keycloak. Les données de la démo sont perdues à l’arrêt des conteneurs temporaires.
 

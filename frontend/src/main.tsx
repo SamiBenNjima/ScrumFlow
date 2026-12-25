@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router-dom'
+import { Workspace } from './Workspace'
+import routes from '../../contracts/routes.json'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { auth, logout } from './auth'
 import { getProjects, PendingResult } from './api'
@@ -15,12 +17,13 @@ const role = () => ['PO', 'SM', 'DEV'].find(name => auth.hasRealmRole(name))
 
 function Projects() {
   const query = useQuery({
-    queryKey: ['projects'],
+    queryKey: [routes.planning],
     queryFn: ({ signal }) => getProjects(signal),
   })
   return (
     <>
       <h1>Projets</h1>
+      <Workspace />
       {query.isPending && <p role="status">Chargement…</p>}
       {query.isError && <div role="alert">Lecture impossible. <button onClick={() => query.refetch()}>Réessayer</button></div>}
       {query.data?.length === 0 && <p>Aucun projet.</p>}
@@ -36,6 +39,20 @@ function Projects() {
   )
 }
 
+function Navigation() {
+  const [params] = useSearchParams()
+  const selected = params.get('project')
+  const links = {
+    planning: 'Projets', summary: 'Synthèse', teams: 'Équipe', stakeholders: 'Parties prenantes',
+    artifacts: 'Backlog', kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources',
+    finance: 'Budget', risks: 'Risques', deliverables: 'Livrables', identity: 'Mon compte',
+  }
+  return <nav aria-label="Domaines">
+    {Object.entries(links).map(([key, label]) =>
+      <NavLink key={key} to={{ pathname: '/' + key, search: selected ? '?project=' + selected : '' }}>{label}</NavLink>)}
+  </nav>
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -45,20 +62,7 @@ function App() {
         <button onClick={logout}>Déconnexion</button>
       </header>
       <div className="layout">
-        <nav aria-label="Domaines">
-          <NavLink to="/planning">Projets</NavLink>
-          <NavLink to="/summary">Synthèse</NavLink>
-          <NavLink to="/teams">Équipe</NavLink>
-          <NavLink to="/stakeholders">Parties prenantes</NavLink>
-          <NavLink to="/artifacts">Backlog</NavLink>
-          <NavLink to="/kanban">Kanban</NavLink>
-          <NavLink to="/reporting">Rapports</NavLink>
-          <NavLink to="/resources">Ressources</NavLink>
-          <NavLink to="/finance">Budget</NavLink>
-          <NavLink to="/risks">Risques</NavLink>
-          <NavLink to="/deliverables">Livrables</NavLink>
-          <NavLink to="/identity">Mon compte</NavLink>
-        </nav>
+        <Navigation />
         <main>
           <Routes>
             <Route path="/planning" element={<Projects />} />
@@ -73,7 +77,12 @@ function App() {
             <Route path="/finance" element={<ProjectSection section="finance" />} />
             <Route path="/risks" element={<ProjectSection section="risks" />} />
             <Route path="/identity" element={<><h1>Mon compte</h1>
-              <article>{auth.tokenParsed?.preferred_username} · {role()}</article></>} />
+              <article>
+                <h2>{auth.tokenParsed?.name}</h2>
+                <p>{auth.tokenParsed?.preferred_username} · {role()}</p>
+                <p>{auth.tokenParsed?.email}</p>
+                <button onClick={() => auth.accountManagement()}>Gérer mon profil et mon mot de passe</button>
+              </article></>} />
             <Route path="*" element={<Navigate to="/planning" replace />} />
           </Routes>
         </main>

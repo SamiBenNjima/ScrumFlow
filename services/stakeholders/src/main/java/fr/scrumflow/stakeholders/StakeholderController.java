@@ -58,6 +58,20 @@ class StakeholderController {
         return item;
     }
 
+    @PatchMapping("/{id}")
+    Stakeholder update(@PathVariable UUID projectId, @PathVariable UUID id, @RequestBody Classification input) {
+        if (!LEVELS.contains(String.valueOf(input.interest())) || !LEVELS.contains(String.valueOf(input.influence()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return db.sql("""
+            UPDATE stakeholders SET interest=:interest, influence=:influence
+            WHERE project_id=:project AND id=:id RETURNING *
+            """).param("interest", input.interest()).param("influence", input.influence())
+            .param("project", projectId).param("id", id).query(Stakeholder.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    record Classification(String interest, String influence) {}
     record Input(String name, String type, String email, String interest, String influence) {}
     record Stakeholder(UUID id, UUID projectId, String name, String type, String email,
                        String interest, String influence) {}

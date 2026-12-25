@@ -60,6 +60,14 @@ class ReservationController {
             .param("start", slot.startsAt()).param("end", slot.endsAt()).query(Reservation.class).single();
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@PathVariable UUID projectId, @PathVariable UUID id) {
+        int count = db.sql("DELETE FROM reservations WHERE id=:id AND project_id=:project")
+            .param("id", id).param("project", projectId).update();
+        if (count == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
     record Room(UUID id, String name) {}
     record Slot(UUID roomId, LocalDateTime startsAt, LocalDateTime endsAt) {}
     record Reservation(UUID id, UUID roomId, LocalDateTime startsAt, LocalDateTime endsAt) {}

@@ -6,6 +6,7 @@ import routes from '../../contracts/routes.json'
 import { request } from './api'
 import { auth } from './auth'
 import { Field } from './Field'
+import { Form, useOperation } from './ProjectOperations'
 
 const story = z.object({ id: z.uuid(), title: z.string(), points: z.number().int().positive() })
 const details = z.object({
@@ -43,11 +44,11 @@ export function Backlog({ projectId, active }: { projectId: string; active: bool
   if (query.isError) return <p role="alert">Impossible de charger le backlog.</p>
   const { stories, activeSprint } = query.data
   const canStart = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
-  if (!activeSprint && canStart && stories.length) {
-    return <SprintForm stories={stories} projectId={projectId} path={path} />
-  }
+  const planning = !activeSprint && canStart && stories.length > 0
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
   return <>
+    {active && auth.hasRealmRole('PO') && <AddStory projectId={projectId} path={path} />}
+    {planning && <SprintForm stories={stories} projectId={projectId} path={path} />}
     {activeSprint && <article>
       <span className="status">Sprint actif</span>
       <h2>{activeSprint.details.goal}</h2>
@@ -56,11 +57,21 @@ export function Backlog({ projectId, active }: { projectId: string; active: bool
       <StoryList stories={activeSprint.stories} />
       <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
     </article>}
-    <article>
+    {!planning && <article>
       <h2>Stories disponibles</h2>
       <StoryList stories={available} />
-    </article>
+    </article>}
   </>
+}
+
+function AddStory({ projectId, path }: { projectId: string; path: string }) {
+  const operation = useOperation(path, backlog, story, '/projects/' + projectId + '/stories')
+  return <details><summary>Ajouter une story</summary>
+    <Form operation={operation} button="Ajouter au backlog">
+      <Field name="title" label="Besoin utilisateur" maxLength={200} required />
+      <Field name="points" label="Estimation en points" type="number" min={1} max={100} required />
+    </Form>
+  </details>
 }
 
 function StoryList({ stories }: { stories: Story[] }) {

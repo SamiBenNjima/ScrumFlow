@@ -2,6 +2,12 @@
 
 ## Démarrage local
 
+**Espace persistant avec exemples** — Depuis PowerShell, exécuter `.\demo\demo.ps1 Workspace`. Cette instance contient un portail de formation, un outil de suivi des interventions et un catalogue en plus du projet de réservation. Elle conserve ses données dans des volumes distincts. Utiliser `.\demo\demo.ps1 Restore` pour revenir à l’instance initiale.
+
+Le Scrum Master crée une équipe dans Projets puis ajoute les membres depuis Équipe. Le Product Owner crée ensuite le projet, définit le budget et ajoute les stories estimées au backlog. Le Scrum Master peut modifier le plan de mitigation, clôturer un risque ou annuler une réservation. Le Product Owner peut reclasser une partie prenante et rejeter une version avec un motif.
+
+Ce déploiement est prévu pour un usage local. Les rôles Keycloak sont globaux et les membres d’équipe sont des fiches métier indépendantes des comptes. Avant une mise en production, prévoir des autorisations par projet, une gestion des comptes réels, des secrets propres à l’installation, TLS, des sauvegardes et une configuration Keycloak de production.
+
 Pour la soutenance, consulter le [guide de démonstration](demo/README.md). Il contient le parcours des dix domaines, les commandes de remise à zéro de la démo isolée et le test automatisé dans Edge.
 
 Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les dix domaines sont accessibles depuis l’interface et utilisent Keycloak ou les API Spring Boot.

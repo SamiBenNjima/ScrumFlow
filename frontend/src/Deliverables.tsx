@@ -12,7 +12,8 @@ import { report } from './SprintViews'
 type Props = { projectId: string }
 const delivery = z.object({
   id: z.uuid(), sprintId: z.uuid(), version: z.string(), description: z.string(),
-  status: z.enum(['EN_ATTENTE', 'VALIDE']), submittedBy: z.string(), approvedBy: z.string().nullable(),
+  status: z.enum(['EN_ATTENTE', 'VALIDE', 'REJETE']), submittedBy: z.string(), approvedBy: z.string().nullable(),
+  rejectionReason: z.string().nullable(),
 })
 const deliveries = z.array(delivery)
 
@@ -45,15 +46,26 @@ export function Deliverables({ projectId }: Props) {
     {approve.isError && <p role="alert">{approve.error.message}</p>}
     {!operation.query.data.length && <p>Aucun livrable soumis.</p>}
     {operation.query.data.map(item => <article key={item.id}>
-      <span className="status">{item.status === 'VALIDE' ? 'Validé' : 'En attente de validation'}</span>
+      <span className="status">{item.status === 'VALIDE' ? 'Validé' : item.status === 'REJETE' ? 'Rejeté' : 'En attente de validation'}</span>
       <h2>Version {item.version}</h2>
       <p>{item.description}</p>
       <p>{sprints.find(s => s.id === item.sprintId)?.goal}</p>
-      <p>Soumis par {item.submittedBy}{item.approvedBy && ' · Validé par ' + item.approvedBy}</p>
+      <p>Soumis par {item.submittedBy}{item.approvedBy && (item.status === 'REJETE' ? ' · Rejeté par ' : ' · Validé par ') + item.approvedBy}</p>
+      {item.rejectionReason && <p>Motif · {item.rejectionReason}</p>}
+      {item.status === 'EN_ATTENTE' && auth.hasRealmRole('PO') && <Reject path={path} id={item.id} />}
       {item.status === 'EN_ATTENTE' && auth.hasRealmRole('PO') &&
         <button disabled={approve.isPending} onClick={() => approve.mutate(item.id)}>Valider la version {item.version}</button>}
     </article>)}
   </>
+}
+
+function Reject({ path, id }: { path: string; id: string }) {
+  const operation = useOperation(path, deliveries, delivery, '/deliverables/' + id + '/reject')
+  return <details><summary>Rejeter la version</summary>
+    <Form operation={operation} button="Confirmer le rejet">
+      <Field label="Motif du rejet" required name="reason" maxLength={1000} />
+    </Form>
+  </details>
 }
 
 function usePanel<T>(path: string, schema: z.ZodType<T>) {
@@ -82,7 +94,7 @@ export function ProjectSummary({ projectId }: Props) {
       {risks.isError && <p role="alert">Risques indisponibles.</p>}
       {risks.isPending && <p>Chargement…</p>}
       {risks.data?.length === 0 && <p>Aucun risque déclaré.</p>}
-      {risks.data?.map(r => <p key={r.id}>{r.description} · {r.score} / 25</p>)}
+      {risks.data?.map(r => <p key={r.id}>{r.description} · {r.score} / 25{r.closed && ' · Clôturé'}</p>)}
       <Link to={'/risks?project=' + projectId}>Voir les risques</Link>
     </article>
     <article>
@@ -90,7 +102,7 @@ export function ProjectSummary({ projectId }: Props) {
       {items.isError && <p role="alert">Livrables indisponibles.</p>}
       {items.isPending && <p>Chargement…</p>}
       {items.data?.length === 0 && <p>Aucun livrable.</p>}
-      {items.data?.map(d => <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : 'En attente'}</p>)}
+      {items.data?.map(d => <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
       <Link to={'/deliverables?project=' + projectId}>Voir les livrables</Link>
     </article>
     <article>

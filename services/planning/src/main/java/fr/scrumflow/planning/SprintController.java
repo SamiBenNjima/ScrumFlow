@@ -61,6 +61,27 @@ class SprintController {
             """).param("sprint", sprintId).query(Story.class).list();
     }
 
+    @PostMapping("/stories")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    Story addStory(@PathVariable UUID projectId, @RequestBody Estimate input) {
+        if (input.title() == null || input.title().isBlank() || input.title().length() > 200
+                || input.points() == null || input.points() < 1 || input.points() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        db.sql("SELECT id FROM projects WHERE id=:id AND status='ACTIF' FOR UPDATE")
+            .param("id", projectId).query(UUID.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return db.sql("""
+            INSERT INTO stories (id, project_id, title, points, priority)
+            SELECT :id, :project, :title, :points, COALESCE(MAX(priority),0)+1
+            FROM stories WHERE project_id = :project RETURNING id, title, points
+            """).param("project", projectId).param("id", UUID.randomUUID())
+            .param("title", input.title().strip()).param("points", input.points()).query(Story.class).single();
+    }
+
+    record Estimate(String title, Integer points) {}
+
     @PostMapping("/sprints")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional

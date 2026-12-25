@@ -1,0 +1,14 @@
+services:
+  account-storage:
+    image: postgres:17-alpine
+    entrypoint: ["chown", "1000:0", "/accounts"]
+    volumes:
+      - account-data:/accounts
+  keycloak:
+    depends_on:
+      account-storage:
+        condition: service_completed_successfully
+    volumes:
+      - account-data:/opt/keycloak/data/h2
+volumes:
+  account-data:

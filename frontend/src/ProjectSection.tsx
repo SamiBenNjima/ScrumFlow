@@ -10,6 +10,7 @@ import { Backlog } from './Backlog'
 import { Kanban, Reports } from './SprintViews'
 import { Resources, Budget, Risks } from './ProjectOperations'
 import { Deliverables, ProjectSummary } from './Deliverables'
+import { Form, useOperation } from './ProjectOperations'
 
 const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
   kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques',
@@ -18,7 +19,7 @@ const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts:
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [params, setParams] = useSearchParams()
   const id = params.get('project')
-  const projects = useQuery({ queryKey: ['projects'], queryFn: ({ signal }) => getProjects(signal) })
+  const projects = useQuery({ queryKey: [routes.planning], queryFn: ({ signal }) => getProjects(signal) })
   const project = projects.data?.find(p => p.id === id) ?? projects.data?.[0]
   return <>
     <h1>{titles[section]}</h1>
@@ -50,13 +51,20 @@ const member = z.object({
 const team = z.object({ name: z.string(), members: z.array(member) })
 
 function Team({ path }: { path: string }) {
-  const query = useQuery({
-    queryKey: [path], queryFn: ({ signal }) => request(path, team, signal),
-  })
+  const operation = useOperation(path, team, member, path + '/members')
+  const { query } = operation
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger l’équipe.</p>
   return <>
     <h2>{query.data.name}</h2>
+    {auth.hasRealmRole('SM') && <details>
+      <summary>Ajouter un membre</summary>
+      <Form operation={operation} button="Ajouter le membre">
+        <Field label="Nom du membre" name="name" required maxLength={100} />
+        <label>Rôle <select name="role"><option value="DEV">Développeur</option>
+          <option value="SM">Scrum Master</option><option value="PO">Product Owner</option></select></label>
+      </Form>
+    </details>}
     {query.data.members.map(person => <Member key={person.userId} person={person} path={path} />)}
   </>
 }
@@ -134,6 +142,30 @@ function Stakeholders({ path }: { path: string }) {
       <h2>{item.name} · {item.type === 'CLIENT' ? 'Client' : 'Sponsor'}</h2>
       <p>{item.email}</p>
       <p>Intérêt {levels[item.interest]} · Influence {levels[item.influence]}</p>
+      {auth.hasRealmRole('PO') && <Classification item={item} path={path} />}
     </article>)}
   </>
+}
+
+function Classification({ item, path }: { item: z.infer<typeof stakeholder>; path: string }) {
+  const cache = useQueryClient()
+  const save = useMutation({
+    mutationFn: (data: object) => request(path + '/' + item.id, stakeholder, undefined, { method: 'PATCH', data }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  return <details><summary>Modifier la classification</summary>
+    <form onSubmit={event => {
+      event.preventDefault()
+      save.mutate(Object.fromEntries(new FormData(event.currentTarget)))
+    }}>
+      {(['interest', 'influence'] as const).map(key => <label key={key}>
+        {key === 'interest' ? 'Intérêt' : 'Influence'}
+        <select name={key} defaultValue={item[key]}>
+          {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>)}
+      <button disabled={save.isPending}>Enregistrer</button>
+      {save.isError && <p role="alert">{save.error.message}</p>}
+    </form>
+  </details>
 }

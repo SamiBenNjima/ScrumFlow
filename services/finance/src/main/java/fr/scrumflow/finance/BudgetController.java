@@ -13,9 +13,30 @@ import org.springframework.web.server.ResponseStatusException;
 class BudgetController {
     private final JdbcClient db;
 
-    BudgetController(JdbcClient db) {
+    private final fr.scrumflow.common.ProjectAccess projects;
+
+    BudgetController(JdbcClient db, fr.scrumflow.common.ProjectAccess projects) {
         this.db = db;
+        this.projects = projects;
     }
+
+    @PostMapping("/budget")
+    @ResponseStatus(HttpStatus.CREATED)
+    Budget create(@PathVariable UUID projectId, @RequestBody Initial input,
+                  @RequestHeader("Authorization") String token) {
+        var value = input.initialAmount();
+        if (value == null || value.signum() < 0 || value.stripTrailingZeros().scale() > 3
+                || value.compareTo(new BigDecimal("1000000000000")) >= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        projects.requireProject(projectId, token);
+        int inserted = db.sql("INSERT INTO budgets VALUES (:project, :amount) ON CONFLICT DO NOTHING")
+            .param("project", projectId).param("amount", value).update();
+        if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return budget(projectId);
+    }
+
+    record Initial(BigDecimal initialAmount) {}
 
     @GetMapping("/budget")
     Budget budget(@PathVariable UUID projectId) {

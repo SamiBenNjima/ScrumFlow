@@ -28,6 +28,23 @@ class TeamController {
         return new Team(teamId, name, members);
     }
 
+    @PostMapping("/members")
+    @ResponseStatus(HttpStatus.CREATED)
+    Member add(@PathVariable UUID teamId, @RequestBody NewMember input) {
+        if (input.name() == null || input.name().isBlank() || input.name().length() > 100
+                || !List.of("DEV", "SM", "PO").contains(String.valueOf(input.role()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        team(teamId);
+        return db.sql("""
+            INSERT INTO members (team_id, user_id, name, role, availability_percent)
+            VALUES (:team, :id, :name, :role, 100) RETURNING user_id, name, role, availability_percent
+            """).param("team", teamId).param("id", UUID.randomUUID()).param("name", input.name().strip())
+            .param("role", input.role()).query(Member.class).single();
+    }
+
+    record NewMember(String name, String role) {}
+
     @PatchMapping("/members/{userId}")
     Member update(@PathVariable UUID teamId, @PathVariable UUID userId,
                   @RequestBody Availability body) {

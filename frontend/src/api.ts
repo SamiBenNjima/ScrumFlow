@@ -2,18 +2,20 @@ import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { auth } from './auth'
 
-const projects = z.array(z.object({
+export const project = z.object({
   id: z.uuid(),
   teamId: z.uuid(),
   name: z.string(),
   description: z.string(),
   status: z.enum(['ACTIF', 'INITIALISE', 'TERMINE']),
-}))
+})
+export const projects = z.array(project)
 
 export class PendingResult extends Error {}
+export class NotFound extends Error {}
 
 export async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal,
-  write?: { method: 'POST' | 'PATCH'; data?: object }) {
+  write?: { method: 'POST' | 'PATCH' | 'DELETE'; data?: object }) {
   await auth.updateToken(30)
   const response = await fetch('/api/v1' + path, {
     headers: { Authorization: 'Bearer ' + auth.token, 'Content-Type': 'application/json' },
@@ -22,7 +24,11 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     signal,
   })
   if (response.status === 202) throw new PendingResult('Génération en cours.')
+  if (response.status === 204) return schema.parse(null)
+  if (response.status === 404) throw new NotFound('Ressource introuvable.')
   if (response.status === 409) {
+    if (path.endsWith('/budget')) throw new Error('Un budget existe déjà.')
+    if (path.endsWith('/reject')) throw new Error('Ce livrable a déjà été traité.')
     if (path.endsWith('/deliverables')) throw new Error('Cette version existe déjà pour ce projet.')
     if (path.endsWith('/reservations')) throw new Error('Cette salle est déjà réservée sur ce créneau.')
     if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé.')
