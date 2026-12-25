@@ -47,6 +47,8 @@ function App() {
           <NavLink to="/teams">Équipe</NavLink>
           <NavLink to="/stakeholders">Parties prenantes</NavLink>
           <NavLink to="/artifacts">Backlog</NavLink>
+          <NavLink to="/kanban">Kanban</NavLink>
+          <NavLink to="/reporting">Rapports</NavLink>
           {Object.entries(previews).map(([key, item]) =>
             <NavLink key={key} to={'/' + key}>{item.title}</NavLink>)}
           <NavLink to="/identity">Mon compte</NavLink>
@@ -57,6 +59,8 @@ function App() {
             <Route path="/teams" element={<ProjectSection section="teams" />} />
             <Route path="/stakeholders" element={<ProjectSection section="stakeholders" />} />
             <Route path="/artifacts" element={<ProjectSection section="artifacts" />} />
+            <Route path="/kanban" element={<ProjectSection section="kanban" />} />
+            <Route path="/reporting" element={<ProjectSection section="reporting" />} />
             <Route path="/identity" element={<><h1>Mon compte</h1>
               <article>{auth.tokenParsed?.preferred_username} · {role()}</article></>} />
             {Object.entries(previews).map(([key, item]) =>

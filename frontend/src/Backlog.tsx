@@ -7,14 +7,15 @@ import { auth } from './auth'
 import { Field } from './Field'
 
 const story = z.object({ id: z.uuid(), title: z.string(), points: z.number().int().positive() })
-const sprint = z.object({
-  details: z.object({
+const details = z.object({
     id: z.uuid(), goal: z.string(), startDate: z.iso.date(), endDate: z.iso.date(),
     capacity: z.number().int().positive(),
-  }),
+})
+const sprint = z.object({
+  details,
   stories: z.array(story),
 })
-const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable() })
+const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable(), closedSprints: z.array(details) })
 type Story = z.infer<typeof story>
 
 function dateAfter(days: number) {
@@ -27,11 +28,16 @@ function total(stories: Story[]) {
   return stories.reduce((sum, item) => sum + item.points, 0)
 }
 
-export function Backlog({ projectId, active }: { projectId: string; active: boolean }) {
+export function useBacklog(projectId: string) {
   const path = routes.artifacts.replace('{id}', projectId)
-  const query = useQuery({
+  return useQuery({
     queryKey: [path], queryFn: ({ signal }) => request(path, backlog, signal),
   })
+}
+
+export function Backlog({ projectId, active }: { projectId: string; active: boolean }) {
+  const path = routes.artifacts.replace('{id}', projectId)
+  const query = useBacklog(projectId)
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger le backlog.</p>
   const { stories, activeSprint } = query.data
@@ -70,7 +76,7 @@ function SprintForm({ stories, projectId, path }: { stories: Story[]; projectId:
     mutationFn: (data: object) => request(routes.planning + '/' + projectId + '/sprints',
       sprint, undefined, { method: 'POST', data }),
     onSuccess: activeSprint => {
-      cache.setQueryData([path], { stories, activeSprint })
+      cache.setQueryData<z.infer<typeof backlog>>([path], old => old && { ...old, activeSprint })
       return cache.invalidateQueries({ queryKey: [path] })
     },
   })

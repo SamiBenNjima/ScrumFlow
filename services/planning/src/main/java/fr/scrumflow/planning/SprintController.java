@@ -14,9 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/projects/{projectId}")
 class SprintController {
     private final JdbcClient db;
+    private final BoardClient boards;
 
-    SprintController(JdbcClient db) {
+    SprintController(JdbcClient db, BoardClient boards) {
         this.db = db;
+        this.boards = boards;
     }
 
     @GetMapping("/stories")
@@ -27,9 +29,18 @@ class SprintController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         var stories = db.sql("""
-            SELECT id, title, points FROM stories WHERE project_id = :project ORDER BY priority
+            SELECT id, title, points FROM stories WHERE project_id = :project
+            AND NOT EXISTS (
+                SELECT 1 FROM sprint_closures c
+                CROSS JOIN LATERAL jsonb_array_elements(c.payload::jsonb -> 'tasks') task
+                WHERE task ->> 'storyId' = stories.id::text AND task ->> 'status' = 'TERMINE'
+            ) ORDER BY priority
             """).param("project", projectId).query(Story.class).list();
-        return new Backlog(stories, activeSprint(projectId));
+        var closed = db.sql("""
+            SELECT id, goal, start_date, end_date, capacity FROM sprints
+            WHERE project_id = :project AND status = 'TERMINE' ORDER BY end_date DESC, id
+            """).param("project", projectId).query(Details.class).list();
+        return new Backlog(stories, activeSprint(projectId), closed);
     }
 
     private Sprint activeSprint(UUID projectId) {
@@ -39,18 +50,22 @@ class SprintController {
             """).param("project", projectId).query(Details.class).optional();
         if (active.isEmpty()) return null;
         var details = active.get();
-        var selected = db.sql("""
+        return new Sprint(details, selection(details.id()));
+    }
+
+    List<Story> selection(UUID sprintId) {
+        return db.sql("""
             SELECT s.id, s.title, ss.points FROM sprint_stories ss
             JOIN stories s ON s.id = ss.story_id
             WHERE ss.sprint_id = :sprint ORDER BY s.priority
-            """).param("sprint", details.id()).query(Story.class).list();
-        return new Sprint(details, selected);
+            """).param("sprint", sprintId).query(Story.class).list();
     }
 
     @PostMapping("/sprints")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Sprint start(@PathVariable UUID projectId, @RequestBody Plan plan) {
+    Sprint start(@PathVariable UUID projectId, @RequestBody Plan plan,
+                 @RequestHeader("Authorization") String token) {
         if (plan.goal() == null || plan.goal().isBlank() || plan.goal().length() > 250
                 || plan.startDate() == null || plan.endDate() == null || plan.endDate().isBefore(plan.startDate())
                 || plan.capacity() == null || plan.capacity() <= 0
@@ -89,6 +104,7 @@ class SprintController {
             db.sql("INSERT INTO sprint_stories VALUES (:sprint, :story, :points)")
                 .param("sprint", details.id()).param("story", story.id()).param("points", story.points()).update();
         }
+        boards.create(details.id(), selected, token);
         return new Sprint(details, selected);
     }
 
@@ -112,5 +128,5 @@ class SprintController {
     record Story(UUID id, String title, int points) {}
     record Details(UUID id, String goal, LocalDate startDate, LocalDate endDate, int capacity) {}
     record Sprint(Details details, List<Story> stories) {}
-    record Backlog(List<Story> stories, Sprint activeSprint) {}
+    record Backlog(List<Story> stories, Sprint activeSprint, List<Details> closedSprints) {}
 }

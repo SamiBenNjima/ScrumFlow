@@ -37,6 +37,19 @@ services:
       interval: 3s
       timeout: 3s
       retries: 40
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: scrumflow
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-local-demo-only}
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    hostname: scrumflow-rabbit
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
   planning:
     build:
       context: .
@@ -46,6 +59,10 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/planning
       DB_USER: planning
+      ARTIFACTS_URL: http://artifacts:8080
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: scrumflow
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local-demo-only}
       DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
       KEYCLOAK_INTERNAL: http://keycloak:8080
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
@@ -106,8 +123,42 @@ services:
     environment:
       KEYCLOAK_INTERNAL: http://keycloak:8080
       PLANNING_URL: http://planning:8080
+      DB_URL: jdbc:postgresql://postgres:5432/artifacts
+      DB_USER: artifacts
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: scrumflow
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local-demo-only}
     depends_on:
+      databases:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
       planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  reporting:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: reporting
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/reporting
+      DB_USER: reporting
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: scrumflow
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local-demo-only}
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
@@ -131,5 +182,8 @@ services:
         condition: service_healthy
       artifacts:
         condition: service_healthy
+      reporting:
+        condition: service_healthy
 volumes:
   planning-data:
+  rabbit-data:

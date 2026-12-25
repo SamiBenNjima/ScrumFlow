@@ -14,6 +14,7 @@
     <module>services/common</module>
     <module>services/planning</module>
     <module>services/artifacts</module>
+    <module>services/reporting</module>
     <module>services/teams</module>
     <module>services/stakeholders</module>
   </modules>

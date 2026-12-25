@@ -2,13 +2,17 @@
 
 ## Démarrage local
 
-Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les écrans Projets, Équipe, Parties prenantes et Backlog utilisent les API Spring Boot. Les cinq autres écrans métier affichent des exemples simulés.
+Le [plan de développement](PLAN_DEVELOPPEMENT.md) décrit le parcours de la semaine. Les écrans Projets, Équipe, Parties prenantes, Backlog, Kanban et Rapports utilisent les API Spring Boot. Les quatre autres écrans métier affichent des exemples simulés.
 
 Depuis la racine du dépôt, démarrer Docker Desktop puis lancer `docker compose up --build -d --wait`. Le service `databases` initialise les bases puis s’arrête avec le code 0. Ouvrir [ScrumFlow](http://localhost:8180) et se connecter avec `po`, `sm` ou `dev`. Le mot de passe des comptes locaux est `Scrumflow-demo-1`. Les comptes et les réglages de développement sont réservés à la démo locale.
 
 Dans **Parties prenantes**, le compte `po` peut ajouter un client ou un sponsor avec son adresse e-mail, son intérêt et son influence. Dans **Équipe**, le compte `sm` peut modifier la disponibilité d’un membre entre 0 et 100 %. Les trois comptes peuvent consulter les deux écrans.
 
 Dans **Backlog**, les comptes `sm` et `po` peuvent planifier un sprint sur un projet actif. Sur une base de démo neuve, saisir un objectif et sélectionner les trois stories. Le serveur refuse 10 points pour une capacité de 8. Retirer la story à 2 points puis démarrer le sprint. Le backlog affiche le sprint actif et les stories disponibles. Un seul sprint peut être actif par projet.
+
+Dans **Kanban**, le compte `dev` change le statut de chaque tâche. Le compte `sm` clôture le sprint depuis le même écran. Le tableau est alors figé et les stories inachevées redeviennent disponibles dans le backlog. Dans **Rapports**, sélectionner le sprint pour consulter la vélocité, l’incrément livré et les stories à reprendre.
+
+Pour le scénario de démo, laisser « Réserver une salle » en cours et terminer « Consulter les salles disponibles ». Le rapport attendu affiche 3 points, une story terminée sur deux et une seule story dans l’incrément.
 
 La page Projets doit afficher **Réservation de salles**. La réponse attendue figure dans [projects.json](contracts/projects.json). Une requête sans jeton sur `http://localhost:8180/api/v1/projects` doit renvoyer 401.
 

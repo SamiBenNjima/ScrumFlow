@@ -11,7 +11,7 @@ const projects = z.array(z.object({
 }))
 
 export async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal,
-  write?: { method: 'POST' | 'PATCH'; data: object }) {
+  write?: { method: 'POST' | 'PATCH'; data?: object }) {
   await auth.updateToken(30)
   const response = await fetch('/api/v1' + path, {
     headers: { Authorization: 'Bearer ' + auth.token, 'Content-Type': 'application/json' },
@@ -20,6 +20,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     signal,
   })
   if (response.status === 409) {
+    if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé.')
     if (path.endsWith('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
     const error = await response.json()
     if (error.code === 'CAPACITY_EXCEEDED') {

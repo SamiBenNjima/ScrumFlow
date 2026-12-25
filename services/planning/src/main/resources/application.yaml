@@ -1,4 +1,6 @@
 spring:
+  rabbitmq:
+    publisher-confirm-type: simple
   application:
     name: planning
   datasource:

@@ -1,0 +1,40 @@
+package fr.scrumflow.planning;
+
+import fr.scrumflow.common.SprintClos.Task;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+
+@Component
+class BoardClient {
+    private final RestClient client;
+
+    BoardClient(@Value("${ARTIFACTS_URL:http://localhost:8080}") String url) {
+        client = RestClient.create(url);
+    }
+
+    void create(UUID id, List<SprintController.Story> stories, String token) {
+        try {
+            client.put().uri("/api/v1/internal/sprints/{id}/board", id)
+                .header("Authorization", token).body(stories).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    List<Task> freeze(UUID id, String token) {
+        try {
+            Task[] tasks = client.post().uri("/api/v1/internal/sprints/{id}/freeze", id)
+                .header("Authorization", token).retrieve().body(Task[].class);
+            if (tasks == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+            return List.of(tasks);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+}

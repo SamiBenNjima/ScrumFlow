@@ -1,8 +1,10 @@
 spring:
   application:
     name: artifacts
-  autoconfigure:
-    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/artifacts}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
   security:
     oauth2:
       resourceserver:

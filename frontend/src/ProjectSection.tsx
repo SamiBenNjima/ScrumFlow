@@ -6,8 +6,10 @@ import { auth } from './auth'
 import { getProjects, request } from './api'
 import { Field } from './Field'
 import { Backlog } from './Backlog'
+import { Kanban, Reports } from './SprintViews'
 
-const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog' }
+const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
+  kanban: 'Kanban', reporting: 'Rapports' }
 
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [id, select] = useState('')
@@ -25,6 +27,8 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'teams' && <Team key={project.teamId} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} path={routes.stakeholders.replace('{id}', project.id)} />}
       {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={project.status === 'ACTIF'} />}
+      {section === 'kanban' && <Kanban key={project.id} projectId={project.id} />}
+      {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
     </>}
   </>
 }
