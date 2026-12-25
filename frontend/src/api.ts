@@ -20,6 +20,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     signal,
   })
   if (response.status === 409) {
+    if (path.endsWith('/reservations')) throw new Error('Cette salle est déjà réservée sur ce créneau.')
     if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé.')
     if (path.endsWith('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
     const error = await response.json()

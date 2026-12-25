@@ -165,6 +165,72 @@ services:
       interval: 3s
       timeout: 3s
       retries: 25
+  resources:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: resources
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/resources
+      DB_USER: resources
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  finance:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: finance
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/finance
+      DB_USER: finance
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  risks:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: risks
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/risks
+      DB_USER: risks
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
   web:
     build:
       context: .
@@ -183,6 +249,12 @@ services:
       artifacts:
         condition: service_healthy
       reporting:
+        condition: service_healthy
+      resources:
+        condition: service_healthy
+      finance:
+        condition: service_healthy
+      risks:
         condition: service_healthy
 volumes:
   planning-data:

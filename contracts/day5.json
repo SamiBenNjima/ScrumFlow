@@ -1,0 +1,24 @@
+{
+  "projectId": "10000000-0000-4000-8000-000000000001",
+  "reservation": {
+    "roomId": "50000000-0000-4000-8000-000000000001",
+    "startsAt": "2027-01-05T09:00",
+    "endsAt": "2027-01-05T10:00"
+  },
+  "expense": {
+    "category": "Matériel",
+    "amount": 120
+  },
+  "risk": {
+    "description": "Conflit de réservation",
+    "probability": 3,
+    "impact": 4
+  },
+  "expected": {
+    "currency": "TND",
+    "initialAmount": 1000,
+    "remaining": 880,
+    "score": 12,
+    "overlapStatus": 409
+  }
+}

@@ -89,14 +89,14 @@ Préparer neuf modules Spring Boot (`planning`, `teams`, `stakeholders`, `artifa
 
 ## Démo de 8 minutes
 
-Précharger un projet actif de réservation de salles, une équipe, trois stories à 3, 5 et 2 points, une salle disponible et un budget de 1 000 €. Utiliser trois sessions de navigateur distinctes.
+Précharger un projet actif de réservation de salles, une équipe, trois stories à 3, 5 et 2 points, une salle disponible et un budget de 1 000 DT. Utiliser trois sessions de navigateur distinctes.
 
 1. **PO** — Se connecter, ajouter un client et montrer la fiche du projet.
 2. **Scrum Master** — Modifier la disponibilité d’un membre à 80 %. Saisir une capacité de 8 points décidée par l’équipe. Sélectionner les trois stories et montrer le refus à 10 points. Retirer celle à 2 points et démarrer le sprint.
 3. **Développeur** — Réserver la salle, déclarer un risque de probabilité 3 et d’impact 4, puis terminer la tâche à 3 points. Laisser la tâche à 5 points en cours.
 4. **Scrum Master** — Clôturer le sprint. Vérifier la proposition de retour au backlog pour la story à 5 points.
-5. **Développeur puis PO** — Soumettre la version 1.0 et la valider. Enregistrer une dépense de 120 €.
-6. **PO** — Afficher la synthèse avec un solde de 880 €, un risque de 12, un livrable validé et une vélocité de 3 points. Montrer l’incrément avec une seule story terminée.
+5. **Développeur puis PO** — Soumettre la version 1.0 et la valider. Enregistrer une dépense de 120 DT.
+6. **PO** — Afficher la synthèse avec un solde de 880 DT, un risque de 12, un livrable validé et une vélocité de 3 points. Montrer l’incrément avec une seule story terminée.
 7. **Backend** — Montrer les services actifs et la réception de SprintClos par les deux consommateurs.
 
 ## Critères de livraison

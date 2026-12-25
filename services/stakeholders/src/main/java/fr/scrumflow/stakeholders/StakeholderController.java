@@ -9,9 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.HttpClientErrorException;
+import fr.scrumflow.common.ProjectAccess;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -19,10 +17,11 @@ import org.springframework.web.server.ResponseStatusException;
 class StakeholderController {
     private static final Set<String> LEVELS = Set.of("FAIBLE", "MOYEN", "ELEVE");
     private final JdbcClient db;
-    private final RestClient planning = RestClient.create("http://planning:8080");
+    private final ProjectAccess planning;
 
-    StakeholderController(JdbcClient db) {
+    StakeholderController(JdbcClient db, ProjectAccess planning) {
         this.db = db;
+        this.planning = planning;
     }
 
     @GetMapping
@@ -45,14 +44,7 @@ class StakeholderController {
             || !LEVELS.contains(String.valueOf(input.influence()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        try {
-            planning.get().uri("/api/v1/projects/{id}", projectId)
-                .header(HttpHeaders.AUTHORIZATION, token).retrieve().toBodilessEntity();
-        } catch (HttpClientErrorException.NotFound e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        } catch (RestClientException e) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
-        }
+        planning.requireProject(projectId, token);
         var item = new Stakeholder(UUID.randomUUID(), projectId, input.name().strip(), input.type(),
             input.email().strip().toLowerCase(Locale.ROOT), input.interest(), input.influence());
         try {

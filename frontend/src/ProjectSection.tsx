@@ -7,9 +7,10 @@ import { getProjects, request } from './api'
 import { Field } from './Field'
 import { Backlog } from './Backlog'
 import { Kanban, Reports } from './SprintViews'
+import { Resources, Budget, Risks } from './ProjectOperations'
 
 const titles = { teams: 'Équipe', stakeholders: 'Parties prenantes', artifacts: 'Backlog',
-  kanban: 'Kanban', reporting: 'Rapports' }
+  kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources', finance: 'Budget', risks: 'Risques' }
 
 export function ProjectSection({ section }: { section: keyof typeof titles }) {
   const [id, select] = useState('')
@@ -29,6 +30,9 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={project.status === 'ACTIF'} />}
       {section === 'kanban' && <Kanban key={project.id} projectId={project.id} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
+      {section === 'resources' && <Resources key={project.id} projectId={project.id} />}
+      {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
+      {section === 'risks' && <Risks key={project.id} projectId={project.id} />}
     </>}
   </>
 }

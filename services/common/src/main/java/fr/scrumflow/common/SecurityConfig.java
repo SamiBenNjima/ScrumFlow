@@ -28,6 +28,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/stakeholders").hasRole("PO")
+                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/expenses").hasRole("PO")
+                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/reservations", "/api/v1/projects/*/risks")
+                    .hasAnyRole("DEV", "SM", "PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/sprints").hasAnyRole("SM", "PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/sprints/*/close").hasRole("SM")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/tasks/*/status").hasRole("DEV")

@@ -6,6 +6,7 @@
   "artifacts": "/projects/{id}/backlog",
   "resources": "/projects/{id}/reservations",
   "finance": "/projects/{id}/budget",
+  "expenses": "/projects/{id}/expenses",
   "risks": "/projects/{id}/risks",
   "deliverables": "/projects/{id}/deliverables",
   "reporting": "/sprints/{id}/report"

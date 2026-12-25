@@ -17,6 +17,9 @@
     <module>services/reporting</module>
     <module>services/teams</module>
     <module>services/stakeholders</module>
+    <module>services/resources</module>
+    <module>services/finance</module>
+    <module>services/risks</module>
   </modules>
   <properties>
     <java.version>21</java.version>
