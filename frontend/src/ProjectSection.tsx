@@ -65,7 +65,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       </dialog>}
       {section === 'teams' && <Team key={project.id} projectId={project.id} archived={project.archived} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} projectId={project.id} archived={project.archived} />}
-      {section === 'artifacts' && <Backlog key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
+      {section === 'artifacts' && <Backlog teamId={project.teamId} key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
       {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} />}

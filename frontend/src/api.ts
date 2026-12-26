@@ -44,10 +44,12 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     if (path.endsWith('/reservations')) throw new Error('Cette salle est déjà réservée sur ce créneau.')
     if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé.')
     if (path.includes('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
+    if (path.includes('/stories/')) throw new Error('Cette story est archivée, livrée ou engagée dans le sprint.')
     const error = await response.json()
     if (error.code === 'CAPACITY_EXCEEDED') {
       throw new Error(`Sprint refusé. ${error.points} points sélectionnés pour une capacité de ${error.capacity}.`)
     }
+    if (path.includes('/sprints/')) throw new Error('Modification refusée. Vérifiez le sprint et les tâches déjà commencées.')
     throw new Error('Un sprint est déjà actif ou le projet est indisponible.')
   }
   if (response.status === 403) throw new Error('Accès refusé.')

@@ -28,19 +28,18 @@ class SprintController {
                 .query(UUID.class).optional().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        var stories = db.sql("""
-            SELECT id, title, points FROM stories WHERE project_id = :project
-            AND NOT EXISTS (
-                SELECT 1 FROM sprint_closures c
-                CROSS JOIN LATERAL jsonb_array_elements(c.payload::jsonb -> 'tasks') task
-                WHERE task ->> 'storyId' = stories.id::text AND task ->> 'status' = 'TERMINE'
-            ) ORDER BY priority
-            """).param("project", projectId).query(Story.class).list();
+        var items = db.sql("SELECT * FROM backlog_items WHERE project_id=:project ORDER BY priority")
+            .param("project", projectId).query(Story.class).list();
+        var stories = items.stream().filter(s -> !s.archived() && !s.delivered()).toList();
         var closed = db.sql("""
             SELECT id, goal, start_date, end_date, capacity FROM sprints
             WHERE project_id = :project AND status = 'TERMINE' ORDER BY end_date DESC, id
             """).param("project", projectId).query(Details.class).list();
-        return new Backlog(stories, activeSprint(projectId), closed);
+        var changes = db.sql("""
+            SELECT reason, author, changed_at FROM sprint_changes c JOIN sprints s ON s.id=c.sprint_id
+            WHERE s.project_id=:project AND s.status='ACTIF' ORDER BY c.id DESC
+            """).param("project", projectId).query(Change.class).list();
+        return new Backlog(stories, activeSprint(projectId), closed, items, changes);
     }
 
     private Sprint activeSprint(UUID projectId) {
@@ -55,34 +54,11 @@ class SprintController {
 
     List<Story> selection(UUID sprintId) {
         return db.sql("""
-            SELECT s.id, s.title, ss.points FROM sprint_stories ss
+            SELECT s.id, s.title, ss.points, s.description, s.criteria, s.epic, s.owner_id, s.urgency, s.priority, s.archived, false AS delivered FROM sprint_stories ss
             JOIN stories s ON s.id = ss.story_id
             WHERE ss.sprint_id = :sprint ORDER BY s.priority
             """).param("sprint", sprintId).query(Story.class).list();
     }
-
-    @PostMapping("/stories")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
-    Story addStory(@PathVariable UUID projectId, @RequestBody Estimate input,
-                   @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
-        if (input.title() == null || input.title().isBlank() || input.title().length() > 200
-                || input.points() == null || input.points() < 1 || input.points() > 100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        db.sql("SELECT id FROM projects WHERE id=:id AND status='ACTIF' AND NOT archived FOR UPDATE")
-            .param("id", projectId).query(UUID.class).optional()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        TimelineController.record(db, projectId, "Story ajoutée · " + input.title().strip(), user);
-        return db.sql("""
-            INSERT INTO stories (id, project_id, title, points, priority)
-            SELECT :id, :project, :title, :points, COALESCE(MAX(priority),0)+1
-            FROM stories WHERE project_id = :project RETURNING id, title, points
-            """).param("project", projectId).param("id", UUID.randomUUID())
-            .param("title", input.title().strip()).param("points", input.points()).query(Story.class).single();
-    }
-
-    record Estimate(String title, Integer points) {}
 
     @PostMapping("/sprints")
     @ResponseStatus(HttpStatus.CREATED)
@@ -90,32 +66,12 @@ class SprintController {
     Sprint start(@PathVariable UUID projectId, @RequestBody Plan plan,
                  @RequestHeader("Authorization") String token,
                  @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
-        if (plan.goal() == null || plan.goal().isBlank() || plan.goal().length() > 250
-                || plan.startDate() == null || plan.endDate() == null || plan.endDate().isBefore(plan.startDate())
-                || plan.capacity() == null || plan.capacity() <= 0
-                || plan.storyIds() == null || plan.storyIds().isEmpty()
-                || plan.storyIds().stream().anyMatch(id -> id == null)
-                || new HashSet<>(plan.storyIds()).size() != plan.storyIds().size()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        // Serialise les démarrages concurrents pour ce projet.
-        String status = db.sql("SELECT status FROM projects WHERE id = :id AND NOT archived FOR UPDATE")
-            .param("id", projectId).query(String.class).optional()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        validate(plan);
+        String status = lockProject(projectId);
         if (!status.equals("ACTIF") || activeSprint(projectId) != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        var selected = db.sql("""
-            SELECT id, title, points FROM stories
-            WHERE project_id = :project AND id IN (:ids) ORDER BY priority
-            """).param("project", projectId).param("ids", plan.storyIds()).query(Story.class).list();
-        if (selected.size() != plan.storyIds().size()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        long points = selected.stream().mapToLong(Story::points).sum();
-        if (points > plan.capacity()) {
-            throw new CapacityExceeded(points, plan.capacity());
-        }
+        var selected = selected(projectId, plan);
         var details = new Details(UUID.randomUUID(), plan.goal().strip(),
             plan.startDate(), plan.endDate(), plan.capacity());
         db.sql("""
@@ -124,12 +80,78 @@ class SprintController {
             """).param("project", projectId).param("id", details.id()).param("goal", details.goal())
             .param("startDate", details.startDate()).param("endDate", details.endDate())
             .param("capacity", details.capacity()).update();
-        for (Story story : selected) {
-            db.sql("INSERT INTO sprint_stories VALUES (:sprint, :story, :points)")
-                .param("sprint", details.id()).param("story", story.id()).param("points", story.points()).update();
-        }
+        saveSelection(details.id(), selected);
         TimelineController.record(db, projectId, "Sprint démarré · " + details.goal(), user);
         boards.create(details.id(), selected, token);
+        return new Sprint(details, selected);
+    }
+
+    private void validate(Plan plan) {
+        if (plan.goal() == null || plan.goal().isBlank() || plan.goal().length() > 250
+                || plan.startDate() == null || plan.endDate() == null || plan.endDate().isBefore(plan.startDate())
+                || plan.capacity() == null || plan.capacity() <= 0
+                || plan.storyIds() == null || plan.storyIds().isEmpty()
+                || plan.storyIds().stream().anyMatch(id -> id == null)
+                || new HashSet<>(plan.storyIds()).size() != plan.storyIds().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private String lockProject(UUID projectId) {
+        return db.sql("SELECT status FROM projects WHERE id = :id AND NOT archived FOR UPDATE")
+            .param("id", projectId).query(String.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private List<Story> selected(UUID projectId, Plan plan) {
+        var selected = db.sql("""
+            SELECT * FROM backlog_items
+            WHERE project_id=:project AND NOT archived AND NOT delivered AND id IN (:ids) ORDER BY priority
+            """).param("project", projectId).param("ids", plan.storyIds()).query(Story.class).list();
+        if (selected.size() != plan.storyIds().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        long points = selected.stream().mapToLong(Story::points).sum();
+        if (points > plan.capacity()) {
+            throw new CapacityExceeded(points, plan.capacity());
+        }
+        return selected;
+    }
+
+    private void saveSelection(UUID id, List<Story> selected) {
+        for (Story story : selected) {
+            db.sql("INSERT INTO sprint_stories VALUES (:sprint, :story, :points)")
+                .param("sprint", id).param("story", story.id()).param("points", story.points()).update();
+        }
+    }
+
+    @PatchMapping("/sprints/{id}")
+    @Transactional
+    Sprint revise(@PathVariable UUID projectId, @PathVariable UUID id, @RequestBody Plan plan,
+                  @RequestHeader("Authorization") String token,
+                  @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
+        validate(plan);
+        if (plan.reason() == null || plan.reason().isBlank() || plan.reason().length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (!lockProject(projectId).equals("ACTIF")) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        var current = db.sql("""
+            SELECT id, goal, start_date, end_date, capacity FROM sprints
+            WHERE project_id=:project AND id=:id AND status='ACTIF' FOR UPDATE
+            """).param("project", projectId).param("id", id).query(Details.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+        if (!current.startDate().equals(plan.startDate())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var selected = selected(projectId, plan);
+        var previous = selection(id);
+        var details = new Details(id, plan.goal().strip(), current.startDate(), plan.endDate(), plan.capacity());
+        db.sql("UPDATE sprints SET goal=:goal, end_date=:endDate, capacity=:capacity WHERE id=:id")
+            .paramSource(details).update();
+        db.sql("DELETE FROM sprint_stories WHERE sprint_id=:id").param("id", id).update();
+        saveSelection(id, selected);
+        db.sql("INSERT INTO sprint_changes (sprint_id,reason,author) VALUES (:id,:reason,:author)")
+            .param("id", id).param("reason", plan.reason().strip()).param("author", user.getClaimAsString("preferred_username")).update();
+        TimelineController.record(db, projectId, "Sprint modifié · " + plan.reason().strip(), user);
+        boards.revise(id, previous, selected, token);
         return new Sprint(details, selected);
     }
 
@@ -149,9 +171,12 @@ class SprintController {
     }
 
     record CapacityError(String code, long points, int capacity) {}
-    record Plan(String goal, LocalDate startDate, LocalDate endDate, Integer capacity, List<UUID> storyIds) {}
-    record Story(UUID id, String title, int points) {}
+    record Plan(String goal, LocalDate startDate, LocalDate endDate, Integer capacity, List<UUID> storyIds, String reason) {}
+    record Story(UUID id, String title, int points, String description, String criteria, String epic,
+                 UUID ownerId, String urgency, int priority, boolean archived, boolean delivered) {}
     record Details(UUID id, String goal, LocalDate startDate, LocalDate endDate, int capacity) {}
     record Sprint(Details details, List<Story> stories) {}
-    record Backlog(List<Story> stories, Sprint activeSprint, List<Details> closedSprints) {}
+    record Change(String reason, String author, java.time.OffsetDateTime changedAt) {}
+    record Backlog(List<Story> stories, Sprint activeSprint, List<Details> closedSprints, List<Story> items,
+                   List<Change> changes) {}
 }

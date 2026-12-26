@@ -28,6 +28,10 @@ class BoardController {
         int created = db.sql("INSERT INTO boards(sprint_id) VALUES (:id) ON CONFLICT DO NOTHING")
             .param("id", id).update();
         if (created == 0) return;
+        addTasks(id, stories);
+    }
+
+    private void addTasks(UUID id, List<Story> stories) {
         for (Story story : stories) {
             db.sql("""
                 INSERT INTO tasks (id, sprint_id, story_id, title, points)
@@ -35,6 +39,32 @@ class BoardController {
                 """).param("id", UUID.randomUUID()).param("sprint", id).param("story", story.id())
                 .param("title", story.title()).param("points", story.points()).update();
         }
+    }
+
+    record Revision(List<Story> previous, List<Story> selected) {}
+
+    @PatchMapping("/internal/sprints/{id}/board")
+    @Transactional
+    void revise(@PathVariable UUID id, @RequestBody Revision change) {
+        boolean frozen = db.sql("SELECT frozen FROM boards WHERE sprint_id=:id FOR UPDATE")
+            .param("id", id).query(Boolean.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (frozen) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        var existing = db.sql("SELECT story_id AS id, title, points FROM tasks WHERE sprint_id=:id")
+            .param("id", id).query(Story.class).list();
+        if (same(existing, change.selected())) return;
+        if (!same(existing, change.previous())) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        for (Story story : existing) {
+            if (change.selected().contains(story)) continue;
+            int removed = db.sql("DELETE FROM tasks WHERE sprint_id=:id AND story_id=:story AND status='A_FAIRE'")
+                .param("id", id).param("story", story.id()).update();
+            if (removed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        addTasks(id, change.selected().stream().filter(s -> !existing.contains(s)).toList());
+    }
+
+    private boolean same(List<Story> left, List<Story> right) {
+        return left.size() == right.size() && left.containsAll(right);
     }
 
     @GetMapping("/sprints/{id}/board")

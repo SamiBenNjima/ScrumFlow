@@ -24,13 +24,9 @@ class ProjectController {
     }
 
     private static final String PROJECTS = """
-            WITH delivered AS (
-                SELECT DISTINCT (task ->> 'storyId')::uuid AS id
-                FROM sprint_closures c CROSS JOIN LATERAL jsonb_array_elements(c.payload::jsonb -> 'tasks') task
-                WHERE task ->> 'status' = 'TERMINE'
-            ), totals AS (
-                SELECT project_id, SUM(points) AS total, SUM(points) FILTER (WHERE d.id IS NOT NULL) AS done
-                FROM stories LEFT JOIN delivered d USING (id) GROUP BY project_id
+            WITH totals AS (
+                SELECT project_id, SUM(points) AS total, SUM(points) FILTER (WHERE delivered) AS done
+                FROM backlog_items WHERE NOT archived GROUP BY project_id
             )
             SELECT p.*, COALESCE(t.total, 0) AS total_points, COALESCE(t.done, 0) AS done_points,
                 COALESCE(s.end_date, p.end_date) AS deadline

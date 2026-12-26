@@ -7,6 +7,7 @@ import { Form, useOperation } from './ProjectOperations'
 import { member, roster } from './Workspace'
 import { useBacklog } from './Backlog'
 import { board } from './SprintViews'
+import { availableDays } from './capacity'
 import './team.css'
 
 type Person = z.infer<typeof member>
@@ -62,7 +63,7 @@ export function Team({ path, projectId, archived }: { path: string; projectId: s
   const cards = members.map(person => {
     const periods = absences.filter(a => a.userId === person.userId)
     const absent = (d: string) => periods.some(a => a.starts <= d && d <= a.ends)
-    const capacity = dates.filter(d => !absent(d)).length * person.availabilityPercent / 100
+    const capacity = availableDays(query.data!, person.userId, dates)
     const work = open.filter(t => owners.get(t.id) === person.userId)
     return { person, periods, capacity, work, away: absent(day(new Date())) }
   })

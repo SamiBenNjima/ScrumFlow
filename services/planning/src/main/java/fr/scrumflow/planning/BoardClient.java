@@ -27,6 +27,18 @@ class BoardClient {
         }
     }
 
+    void revise(UUID id, List<SprintController.Story> previous, List<SprintController.Story> selected, String token) {
+        try {
+            client.patch().uri("/api/v1/internal/sprints/{id}/board", id)
+                .header("Authorization", token).body(java.util.Map.of("previous", previous, "selected", selected))
+                .retrieve().toBodilessEntity();
+        } catch (org.springframework.web.client.HttpClientErrorException.Conflict e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
     List<Task> freeze(UUID id, String token) {
         try {
             Task[] tasks = client.post().uri("/api/v1/internal/sprints/{id}/freeze", id)

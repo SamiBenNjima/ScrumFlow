@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 5. Backlog
-- Liste ordonnée permanente, recherche, filtres et priorités.
-- Fiche avec description, critères d’acceptation, estimation, responsable et epic.
-- Modifier, réestimer, réordonner et archiver. Comparer sélection et capacité d’équipe.
-- Panneau de planification et modification justifiée du sprint actif.
-
 ## 6. Kanban
 - Glisser-déposer et commandes clavier.
 - Responsables, priorités, échéances, sous-tâches et blocages.

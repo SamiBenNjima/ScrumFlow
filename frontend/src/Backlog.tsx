@@ -6,10 +6,16 @@ import routes from '../../contracts/routes.json'
 import { request } from './api'
 import { auth } from './auth'
 import { Field } from './Field'
-import { Form, useOperation } from './ProjectOperations'
+import { roster } from './Workspace'
+import { workingDays, availableDays } from './capacity'
+import './backlog.css'
 import { Distribution } from './Analytics'
 
-const story = z.object({ id: z.uuid(), title: z.string(), points: z.number().int().positive() })
+const story = z.object({
+  id: z.uuid(), title: z.string(), points: z.number().int().positive(),
+  description: z.string(), criteria: z.string(), epic: z.string(), ownerId: z.uuid().nullish(),
+  urgency: z.enum(['HAUTE', 'NORMALE', 'BASSE']), archived: z.boolean(), delivered: z.boolean(),
+})
 const details = z.object({
     id: z.uuid(), goal: z.string(), startDate: z.iso.date(), endDate: z.iso.date(),
     capacity: z.number().int().positive(),
@@ -18,7 +24,9 @@ const sprint = z.object({
   details,
   stories: z.array(story),
 })
-const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable(), closedSprints: z.array(details) })
+const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable(), closedSprints: z.array(details),
+  items: z.array(story), changes: z.array(z.object({ reason: z.string(), author: z.string(), changedAt: z.string() })),
+})
 export type Sprint = z.infer<typeof sprint>
 type Story = z.infer<typeof story>
 
@@ -39,84 +47,192 @@ export function useBacklog(projectId: string) {
   })
 }
 
-export function Backlog({ projectId, active }: { projectId: string; active: boolean }) {
+export function Backlog({ projectId, teamId, active }: { projectId: string; teamId: string; active: boolean }) {
   const path = routes.artifacts.replace('{id}', projectId)
+  const teamPath = routes.teams + '/' + teamId
   const query = useBacklog(projectId)
-  if (query.isPending) return <p>Chargement…</p>
-  if (query.isError) return <p role="alert">Impossible de charger le backlog.</p>
-  const { stories, activeSprint } = query.data
-  const canStart = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
-  const planning = !activeSprint && canStart && stories.length > 0
+  const team = useQuery({ queryKey: [teamPath], queryFn: ({ signal }) => request(teamPath, roster, signal) })
+  const [editing, setEditing] = useState(false)
+  if (query.isPending || team.isPending) return <p>Chargement…</p>
+  if (query.isError || team.isError) return <p role="alert">Impossible de charger le backlog ou l’équipe.</p>
+  const { stories, activeSprint, items, changes } = query.data
+  const canPlan = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
+  const canEdit = active && auth.hasRealmRole('PO')
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
-  return <>
+  return <section className="backlog">
     {stories.length > 0 && <Distribution title="Répartition des points" unit=" pts" entries={[
       { label: 'Sprint actif', value: total(activeSprint?.stories ?? []) },
       { label: 'Disponibles', value: total(available) },
     ]} />}
-    {active && auth.hasRealmRole('PO') && <AddStory projectId={projectId} path={path} />}
-    {planning && <SprintForm stories={stories} projectId={projectId} path={path} />}
     {activeSprint && <article>
       <span className="status">Sprint actif</span>
       <h2>{activeSprint.details.goal}</h2>
       <p>Du {activeSprint.details.startDate} au {activeSprint.details.endDate}</p>
       <p>{total(activeSprint.stories)} / {activeSprint.details.capacity} points</p>
-      <StoryList stories={activeSprint.stories} />
       <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
+      {canPlan && <button onClick={() => setEditing(!editing)}>{editing ? 'Annuler' : 'Modifier le sprint'}</button>}
+      {changes.length > 0 && <details><summary>Historique des modifications</summary>
+        {changes.map((change, index) => <p key={index}>
+          {new Date(change.changedAt).toLocaleString('fr-FR')} · {change.author} · {change.reason}
+        </p>)}
+      </details>}
     </article>}
-    {!planning && <article>
-      <h2>Stories disponibles</h2>
-      <StoryList stories={available} />
-    </article>}
-  </>
+    {canPlan && stories.length > 0 && (!activeSprint || editing) &&
+      <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId} path={path}
+        current={activeSprint} team={team.data} close={() => setEditing(false)} />}
+    <Directory path={path} projectId={projectId} items={items} current={activeSprint} team={team.data} edit={canEdit} />
+  </section>
 }
 
-function AddStory({ projectId, path }: { projectId: string; path: string }) {
-  const operation = useOperation(path, backlog, story, '/projects/' + projectId + '/stories')
-  return <details><summary>Ajouter une story</summary>
-    <Form operation={operation} button="Ajouter au backlog">
-      <Field name="title" label="Besoin utilisateur" maxLength={200} required />
-      <Field name="points" label="Estimation en points" type="number" min={1} max={100} required />
-    </Form>
-  </details>
-}
+const priorities = { HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' }
+type Team = z.infer<typeof roster>
+type Write = { id?: string; data: object }
 
-function StoryList({ stories }: { stories: Story[] }) {
-  return stories.length ? <ul>{stories.map(item =>
-    <li key={item.id}>{item.title} · {item.points} points</li>)}</ul> : <p>Aucune story disponible.</p>
-}
-
-function SprintForm({ stories, projectId, path }: { stories: Story[]; projectId: string; path: string }) {
+function Directory({ items, current, team, edit, path, projectId }: {
+  items: Story[]; current: Sprint | null; team: Team; edit: boolean; path: string; projectId: string
+}) {
+  const [search, setSearch] = useState('')
+  const [priority, setPriority] = useState('')
+  const [state, setState] = useState('open')
+  const [owner, setOwner] = useState('')
   const cache = useQueryClient()
-  const [ids, setIds] = useState<string[]>([])
-  const [capacity, setCapacity] = useState(8)
-  const [startDate, setStartDate] = useState(dateAfter(0))
-  const points = total(stories.filter(item => ids.includes(item.id)))
+  const save = useMutation({
+    mutationFn: ({ id, data }: Write) => request('/projects/' + projectId + '/stories' + (id ? '/' + id : ''),
+      story, undefined, { method: id ? 'PATCH' : 'POST', data }),
+    onSuccess: async () => {
+      await Promise.all([cache.invalidateQueries({ queryKey: [path] }), cache.invalidateQueries({ queryKey: [routes.planning] })])
+    },
+  })
+  const inSprint = (item: Story) => current?.stories.some(s => s.id === item.id) ?? false
+  const open = items.filter(s => !s.archived && !s.delivered)
+  const visible = items.filter(s => {
+    const status = s.archived ? 'archived' : s.delivered ? 'delivered' : inSprint(s) ? 'active' : 'available'
+    return (state === status || (state === 'open' && open.includes(s))) &&
+      (!priority || s.urgency === priority) && (!owner || s.ownerId === owner) &&
+      [s.title, s.description, s.criteria, s.epic].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  })
+  const filtered = search || priority || owner || state !== 'open'
+  return <article className="directory">
+    <h2>Backlog · {visible.length} {visible.length > 1 ? 'stories' : 'story'}</h2>
+    {edit && <details><summary>Ajouter une story</summary>
+      <StoryForm team={team} submit={(data, form) => save.mutate({ data }, { onSuccess: () => form.reset() })} busy={save.isPending} />
+    </details>}
+    <div className="story-filters">
+      <input type="search" aria-label="Rechercher une story" placeholder="Titre, epic, description…" value={search} onChange={e => setSearch(e.target.value)} />
+      <select aria-label="État" value={state} onChange={e => setState(e.target.value)}>
+        <option value="open">En cours et disponibles</option><option value="available">Disponibles</option>
+        <option value="active">Sprint actif</option><option value="archived">Archivées</option><option value="delivered">Livrées</option>
+      </select>
+      <select aria-label="Filtrer par priorité" value={priority} onChange={e => setPriority(e.target.value)}>
+        <option value="">Toutes les priorités</option>
+        {Object.entries(priorities).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      <select aria-label="Filtrer par responsable" value={owner} onChange={e => setOwner(e.target.value)}>
+        <option value="">Tous les responsables</option>
+        {team.members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+      </select>
+    </div>
+    {save.isError && <p role="alert">{save.error.message}</p>}
+    {filtered && edit && <p>Pour réordonner, affichez toutes les stories ouvertes sans filtre.</p>}
+    {!visible.length && <p>Aucune story dans cette vue.</p>}
+    {visible.map((item, index) => {
+      const committed = inSprint(item)
+      const member = team.members.find(m => m.userId === item.ownerId)
+      const change = (data: object) => save.mutate({ id: item.id, data })
+      return <div className="story-row" key={item.id}>
+        <div className="story-actions">
+          <span className={'priority ' + item.urgency}>{priorities[item.urgency]}</span>
+          <span>{item.archived ? 'Archivée' : item.delivered ? 'Livrée' : committed ? 'Sprint actif' : 'Disponible'}</span>
+          {edit && !filtered && <>
+            <button aria-label={'Monter ' + item.title} disabled={!index || save.isPending}
+              onClick={() => change({ swapWith: visible[index - 1].id })}>↑</button>
+            <button aria-label={'Descendre ' + item.title} disabled={index === visible.length - 1 || save.isPending}
+              onClick={() => change({ swapWith: visible[index + 1].id })}>↓</button>
+          </>}
+        </div>
+        <details>
+          <summary>{item.title} · {item.points} points</summary>
+          <p>{item.description || 'Description à préciser'}</p>
+          <h3>Critères d’acceptation</h3><p>{item.criteria || 'À préciser'}</p>
+          {edit && !item.delivered && !item.archived && <details><summary>Modifier la story</summary>
+            {committed && <p>Le titre et l’estimation sont fixés pour le sprint actif.</p>}
+            <StoryForm team={team} item={item} committed={committed} submit={draft => change({ draft })} busy={save.isPending} />
+          </details>}
+          {edit && !item.delivered && !committed && <button disabled={save.isPending} onClick={() => change({ archived: !item.archived })}>
+            {item.archived ? 'Restaurer' : 'Archiver'}
+          </button>}
+        </details>
+        <small>{item.epic || 'Sans epic'} · {member?.name ?? 'Sans responsable'}</small>
+      </div>
+    })}
+  </article>
+}
+
+function StoryForm({ team, item, committed, submit, busy }: {
+  team: Team; item?: Story; committed?: boolean; submit: (data: object, form: HTMLFormElement) => void; busy: boolean
+}) {
+  return <form onSubmit={event => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const draft = Object.fromEntries(new FormData(form))
+    submit({ ...draft, points: Number(draft.points), ownerId: draft.ownerId || null }, form)
+  }}>
+    <Field name="title" label="Besoin utilisateur" maxLength={200} required defaultValue={item?.title} readOnly={committed} />
+    <label>Description<textarea name="description" maxLength={4000} defaultValue={item?.description} /></label>
+    <label>Critères d’acceptation<textarea name="criteria" maxLength={4000} defaultValue={item?.criteria} /></label>
+    <Field name="points" label="Estimation en points" type="number" min={1} max={100} required defaultValue={item?.points} readOnly={committed} />
+    <Field name="epic" label="Epic" maxLength={150} defaultValue={item?.epic} />
+    <label>Responsable<select name="ownerId" defaultValue={item?.ownerId ?? ''}>
+      <option value="">Sans responsable</option>
+      {team.members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+    </select></label>
+    <label>Priorité<select name="urgency" defaultValue={item?.urgency ?? 'NORMALE'}>
+      {Object.entries(priorities).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+    </select></label>
+    <button disabled={busy}>{item ? 'Enregistrer la story' : 'Ajouter au backlog'}</button>
+  </form>
+}
+
+function SprintForm({ stories, projectId, path, current, team, close }: {
+  stories: Story[]; projectId: string; path: string; current: Sprint | null; team: Team; close: () => void
+}) {
+  const cache = useQueryClient()
+  const [ids, setIds] = useState<string[]>(current?.stories.map(s => s.id) ?? [])
+  const [capacity, setCapacity] = useState(current?.details.capacity ?? 8)
+  const [startDate, setStartDate] = useState(current?.details.startDate ?? dateAfter(0))
+  const [endDate, setEndDate] = useState(current?.details.endDate ?? dateAfter(13))
+  const dates = workingDays(startDate, endDate)
+  const days = team.members.reduce((sum, m) => sum + availableDays(team, m.userId, dates), 0)
+  const selected = stories.filter(item => ids.includes(item.id))
+  const points = total(selected)
   const start = useMutation({
-    mutationFn: (data: object) => request(routes.planning + '/' + projectId + '/sprints',
-      sprint, undefined, { method: 'POST', data }),
+    mutationFn: (data: object) => request(routes.planning + '/' + projectId + '/sprints' + (current ? '/' + current.details.id : ''),
+      sprint, undefined, { method: current ? 'PATCH' : 'POST', data }),
     onSuccess: activeSprint => {
       cache.setQueryData<z.infer<typeof backlog>>([path], old => old && { ...old, activeSprint })
-      return cache.invalidateQueries({ queryKey: [path] })
+      close()
+      return cache.invalidateQueries()
     },
   })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
-    start.mutate({ ...fields, capacity, storyIds: ids })
+    start.mutate({ ...fields, capacity, storyIds: selected.map(s => s.id) })
   }
 
   return <article>
-    <h2>Planifier un sprint</h2>
+    <h2>{current ? 'Modifier le sprint actif' : 'Planifier un sprint'}</h2>
     <form className="sprint-form" onSubmit={submit} onChange={() => start.reset()}>
-      <Field name="goal" label="Objectif du sprint" required maxLength={250} pattern=".*\S.*" />
+      <Field name="goal" label="Objectif du sprint" defaultValue={current?.details.goal} required maxLength={250} pattern=".*\S.*" />
       <div className="dates">
-        <Field name="startDate" label="Début" type="date" required value={startDate}
+        <Field name="startDate" label="Début" type="date" required value={startDate} readOnly={!!current}
           onChange={event => setStartDate(event.target.value)} />
-        <Field name="endDate" label="Fin" type="date" required min={startDate} defaultValue={dateAfter(13)} />
+        <Field name="endDate" label="Fin" type="date" required min={startDate} value={endDate} onChange={event => setEndDate(event.target.value)} />
       </div>
       <Field name="capacity" label="Capacité en points" type="number" required min={1}
         step={1} value={capacity || ''} onChange={event => setCapacity(Number(event.target.value))} />
+      <p>{team.name} · {days.toLocaleString('fr-FR')} jours-personnes disponibles sur {dates.length} jours ouvrés</p>
       <fieldset disabled={start.isPending}>
         <legend>Stories du backlog</legend>
         {stories.map(item => <label key={item.id}>
@@ -132,7 +248,8 @@ function SprintForm({ stories, projectId, path }: { stories: Story[]; projectId:
           ? 'Dépassement de ' + (points - capacity) + ' points'
           : 'Reste ' + (capacity - points) + ' points'}
       </output>
-      <button disabled={!ids.length || start.isPending}>Démarrer le sprint</button>
+      {current && <label>Motif de la modification<textarea name="reason" required maxLength={500} /></label>}
+      <button disabled={!selected.length || start.isPending}>{current ? 'Enregistrer le sprint' : 'Démarrer le sprint'}</button>
       {start.isError && <span role="alert">{start.error.message}</span>}
     </form>
   </article>

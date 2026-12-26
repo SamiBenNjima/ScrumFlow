@@ -5,7 +5,7 @@ INSERT INTO teams  VALUES
 ('00000211-0000-4000-8000-000000000001','Jasmin'),
 ('00000212-0000-4000-8000-000000000001','Oasis')
 ON CONFLICT DO NOTHING;
-INSERT INTO members  VALUES
+INSERT INTO members (team_id, user_id, name, role, availability_percent) VALUES
 ('00000210-0000-4000-8000-000000000001','00000310-0000-4000-8000-000000000001','Lina Atlas','PO',80),
 ('00000210-0000-4000-8000-000000000001','00000311-0000-4000-8000-000000000001','Yassine Atlas','SM',100),
 ('00000210-0000-4000-8000-000000000001','00000312-0000-4000-8000-000000000001','Nour Atlas','DEV',90),
@@ -25,7 +25,7 @@ INSERT INTO projects (id, name, description, status, team_id) VALUES
 ('00000111-0000-4000-8000-000000000001','Suivi des interventions','Planifier les visites et suivre les demandes de maintenance.','ACTIF','00000211-0000-4000-8000-000000000001'),
 ('00000112-0000-4000-8000-000000000001','Catalogue de produits','Gérer les fiches et les stocks des boutiques.','ACTIF','00000212-0000-4000-8000-000000000001')
 ON CONFLICT DO NOTHING;
-INSERT INTO stories  VALUES
+INSERT INTO stories (id, project_id, title, points, priority) VALUES
 ('00000410-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Exporter les certificats',3,1),
 ('00000411-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Inscrire un participant',5,2),
 ('00000412-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Consulter les sessions',8,3),
@@ -36,6 +36,10 @@ INSERT INTO stories  VALUES
 ('00000417-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Rechercher un produit',5,2),
 ('00000418-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Alerter sur les ruptures',8,3)
 ON CONFLICT DO NOTHING;
+UPDATE stories SET description='Afficher les sessions de formation ouvertes aux inscriptions.',
+    criteria='La liste affiche la date, le lieu et les places restantes.',
+    epic='Catalogue de formation', urgency='HAUTE', owner_id='00000312-0000-4000-8000-000000000001'
+WHERE id='00000412-0000-4000-8000-000000000001' AND description='' AND owner_id IS NULL;
 INSERT INTO sprints  VALUES
 ('00000610-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Exporter les certificats',current_date-5,current_date+8,8,'ACTIF'),
 ('00000611-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','Créer un bon de visite',current_date-20,current_date-7,8,'TERMINE'),
