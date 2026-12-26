@@ -149,6 +149,11 @@ function RiskCard({ item, members, path, manage }: { item: Risk; members: Member
       request(url + suffix, z.union([risk, z.null()]), undefined, { method, data }),
     onSettled: async (_, __, change) => {
       if (change.suffix.startsWith('/steps')) return cache.invalidateQueries({ queryKey: [url, 'steps'] })
+      if (change.method === 'DELETE') {
+        await cache.invalidateQueries({ queryKey: [path] })
+        cache.removeQueries({ queryKey: [url], type: 'inactive' })
+        return
+      }
       await Promise.all([cache.invalidateQueries({ queryKey: [path] }), cache.invalidateQueries({ queryKey: [url, 'assessments'] })])
     },
   })
@@ -160,6 +165,12 @@ function RiskCard({ item, members, path, manage }: { item: Risk; members: Member
     <div className="risk-toolbar">
       <h2>{item.description}</h2>
       <span className={severity(item.score)}>{severity(item.score)} · {item.score} / 25</span>
+      {manage && <button className="delete-risk" disabled={save.isPending} onClick={() => {
+        if (window.confirm('Supprimer définitivement le risque « ' + item.description + ' » ?\n'
+          + 'Le plan de mitigation, la checklist et l’historique seront également supprimés.')) {
+          save.mutate({ suffix: '?revision=' + item.revision, method: 'DELETE' })
+        }
+      }}>Supprimer le risque</button>}
     </div>
     <p>{state(item)} · Probabilité {item.probability} × Impact {item.impact}</p>
     <p>{assigned?.name ?? (item.ownerId ? 'Ancien membre' : 'Sans responsable')} · {item.dueDate ? 'Échéance ' + date(item.dueDate) : 'Sans échéance'}

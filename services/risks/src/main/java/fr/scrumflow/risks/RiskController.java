@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -64,15 +65,25 @@ class RiskController {
         return value != null && value >= 1 && value <= 5;
     }
 
-    record Project(UUID teamId) {}
+    record Project(UUID teamId, boolean archived) {}
     record Team(List<Member> members) {}
     record Member(UUID userId) {}
 
+    private Project project(UUID projectId, String token) {
+        try {
+            return planning.get().uri("/api/v1/projects/{id}", projectId)
+                .header("Authorization", token).retrieve().body(Project.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
     private void validateOwner(UUID projectId, UUID owner, String token) {
         if (owner == null) return;
+        var project = project(projectId, token);
         try {
-            var project = planning.get().uri("/api/v1/projects/{id}", projectId)
-                .header("Authorization", token).retrieve().body(Project.class);
             var team = teams.get().uri("/api/v1/teams/{id}", project.teamId())
                 .header("Authorization", token).retrieve().body(Team.class);
             if (team.members().stream().noneMatch(m -> owner.equals(m.userId()))) {
@@ -87,6 +98,19 @@ class RiskController {
     record Action(String mitigation, boolean closed, Boolean inTreatment, UUID ownerId, LocalDate dueDate, Integer revision) {}
     record Risk(UUID id, String description, int probability, int impact, int score, String mitigation,
                 boolean closed, boolean inTreatment, UUID ownerId, LocalDate dueDate, int revision) {}
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    void delete(@PathVariable UUID projectId, @PathVariable UUID id,
+                @RequestParam(required = false) Integer revision, @RequestHeader("Authorization") String token) {
+        if (project(projectId, token).archived()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        lock(projectId, id, revision);
+        db.sql("DELETE FROM mitigation_steps WHERE risk_id=:id").param("id", id).update();
+        db.sql("DELETE FROM risk_assessments WHERE risk_id=:id").param("id", id).update();
+        db.sql("DELETE FROM risks WHERE id=:id AND project_id=:project")
+            .param("id", id).param("project", projectId).update();
+    }
 
     @PatchMapping("/{id}")
     @Transactional
