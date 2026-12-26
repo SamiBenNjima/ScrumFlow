@@ -32,7 +32,9 @@ const date = (iso: string) => iso.split('-').reverse().join('/')
 function Matrix({ items, selected, select }: { items: Risk[]; selected: Cell | null; select: (cell: Cell | null) => void }) {
   return <article className="risk-matrix">
     <h2>Matrice probabilité–impact</h2>
-    <div className="risk-legend"><span>Faible · 1–7</span><span>Modérée · 8–14</span><span>Critique · 15–25</span></div>
+    <div className="risk-legend"><span>Faible · 1–7</span><span>Modérée · 8–14</span>
+      <span className="critical-threshold">Seuil critique : {critical} / 25</span>
+    </div>
     <table aria-label="Probabilité et impact des risques filtrés">
       <thead><tr><th>Probabilité ↓<br />Impact →</th>{levels.map(i => <th key={i} scope="col">{i}</th>)}</tr></thead>
       <tbody>{[...levels].reverse().map(p => <tr key={p}>
@@ -154,10 +156,10 @@ function RiskCard({ item, members, path, manage }: { item: Risk; members: Member
   const count = steps.data?.length ?? 0
   const overdue = !item.closed && item.dueDate && item.dueDate < today()
   const assigned = members.find(m => m.userId === item.ownerId)
-  return <article className="risk-card">
+  return <article className={item.score >= critical && !item.closed ? 'risk-card critical-risk' : 'risk-card'}>
     <div className="risk-toolbar">
       <h2>{item.description}</h2>
-      <span className={severity(item.score)}>Criticité · {item.score} / 25</span>
+      <span className={severity(item.score)}>{severity(item.score)} · {item.score} / 25</span>
     </div>
     <p>{state(item)} · Probabilité {item.probability} × Impact {item.impact}</p>
     <p>{assigned?.name ?? (item.ownerId ? 'Ancien membre' : 'Sans responsable')} · {item.dueDate ? 'Échéance ' + date(item.dueDate) : 'Sans échéance'}

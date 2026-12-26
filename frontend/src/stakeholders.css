@@ -7,7 +7,6 @@
 .contacts summary { cursor: pointer; font-weight: 600; color: #245cce; }
 .contacts article button { margin: 0; }
 .contacts article a { padding: 0; margin-right: 1rem; color: #245cce; }
-.contacts .late { color: #a33b28; font-weight: 600; }
 .contact-matrix {
   display: grid;
   grid-template-columns: minmax(4.5rem, .55fr) repeat(3, minmax(0, 1fr));

@@ -26,7 +26,7 @@ export function Notifications({ account, id }: { account: AccountData; id?: stri
   const count = account.invitations.length + (risks.data?.filter(r => !r.closed && r.score >= critical).length ?? 0)
     + (releases.data?.filter(d => d.status === 'EN_ATTENTE').length ?? 0)
   return <Link className="notice" to={account.invitations.length ? '/identity' : '/summary' + (id ? '?project=' + id : '')}>
-    <img src="/scrumflow/bell.svg" alt="" />{account.profile.language === 'en' ? 'Alerts' : 'Alertes'} <b>{count}</b>
+    <img src="/scrumflow/bell.svg" alt="" />{account.profile.language === 'en' ? 'Alerts' : 'Alertes'} <b className={count ? 'has-alerts' : ''}>{count}</b>
   </Link>
 }
 

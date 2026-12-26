@@ -9,7 +9,7 @@
 .kanban .board .task-title { padding: 0; margin: 0; text-align: left; background: transparent; color: #204d94; font-weight: 650; font-size: 1rem; }
 .kanban .task-title:hover { text-decoration: underline; }
 .kanban .task-priority { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; color: #204d94; background: #e1eaff; }
-.kanban .task-priority.HAUTE, .kanban .warning { color: #9d2525; background: #fff0ef; }
+.kanban .task-priority.HAUTE { color: #9d2525; background: #fff0ef; }
 .kanban .task-priority.BASSE { color: #0a624e; background: #d9f6ec; }
 .kanban .warning { padding: .3rem; border-radius: .3rem; }
 .kanban-actions { justify-content: flex-end; margin-top: 1.2rem; }

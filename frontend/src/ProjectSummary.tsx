@@ -50,12 +50,13 @@ export function ProjectSummary({ projectId, active }: { projectId: string; activ
           <h3>Aucun sprint en cours</h3><Link to={href('artifacts')}>Voir le backlog</Link>
         </>}
     </article>
-    <article className="attention">
+    <article className={alerts.length ? 'attention has-alerts' : 'attention'}>
       <h3>À surveiller <span>{alerts.length} {alerts.length === 1 ? 'alerte' : 'alertes'}</span></h3>
       {alerts.length > 0 ? alerts.slice(0, 3).map(a => {
         const risk = urgent.find(r => r.id === a.key)
         return risk ? <div key={a.key}><h4>{risk.description}</h4>
-          <strong>{risk.score} / 25</strong> · Seuil critique : {critical}
+          <strong>{risk.score} / 25</strong>
+          <span className="critical-threshold">Seuil critique : {critical} / 25</span>
           <Link to={href('risks')}>Voir les risques →</Link>
         </div> : <Link key={a.key} to={href(a.path)}>{a.text}</Link>
       })
@@ -63,7 +64,7 @@ export function ProjectSummary({ projectId, active }: { projectId: string; activ
         : finances.isError || risks.isError || items.isError ? <p>Certains indicateurs sont indisponibles.</p>
         : <p>Aucune alerte sur le budget, les risques ou les livrables.</p>}
       {alerts.length > 3 && <p>{alerts.length - 3} autres alertes dans les rubriques ci-dessous.</p>}
-      {!urgent.length && <small>Risque critique dès {critical} / 25</small>}
+      {!urgent.length && <small className="critical-threshold">Seuil critique : {critical} / 25</small>}
     </article>
     <h2 className="pilotage">Pilotage du projet</h2>
     <article className="metric">
@@ -106,7 +107,7 @@ function ActiveSprint({ sprint, projectId }: {
   const total = sprint.stories.reduce((sum, story) => sum + story.points, 0)
   const done = query.data?.tasks.filter(task => task.status === 'TERMINE').reduce((sum, task) => sum + task.points, 0)
   return <>
-    <div className="sprint-meta"><span>Sprint actif</span>{date(startDate)} – {date(endDate)}<strong>{days < 0 ? 'Échéance dépassée' : days === 0
+    <div className="sprint-meta"><span>Sprint actif</span>{date(startDate)} – {date(endDate)}<strong className={days < 0 ? 'overdue' : ''}>{days < 0 ? 'Échéance dépassée' : days === 0
       ? 'Dernier jour' : days + (days === 1 ? ' jour restant' : ' jours restants')}</strong></div>
     <h3>{goal}</h3>
     {query.isPending && <p>Chargement de l’avancement…</p>}
@@ -160,7 +161,7 @@ function Timeline({ projectId, active }: { projectId: string; active: boolean })
       {query.isError && <p>Jalons indisponibles.</p>}
       {query.data && !items.length && <p>Aucun jalon prévu.</p>}
       {items.slice(0, all ? items.length : 3).map(item => <div key={item.id} className="milestone">
-        <div><b>{item.title}</b><small>{date(item.dueDate)}{item.dueDate < today() && ' · En retard'}</small></div>
+        <div><b>{item.title}</b><small className={item.dueDate < today() ? 'overdue' : ''}>{date(item.dueDate)}{item.dueDate < today() && ' · En retard'}</small></div>
         {manage && <button disabled={save.isPending} onClick={() => save.mutate({ id: item.id })}>Atteint</button>}
       </div>)}
       {items.length > 3 && <button onClick={() => setAll(!all)}>{all ? 'Réduire' : 'Tous les jalons'}</button>}

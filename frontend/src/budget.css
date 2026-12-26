@@ -10,7 +10,6 @@
 .budget-line .bar-track.actual div { background: #009479; }
 .budget-line small { color: #526681; margin: .4rem 0 0; }
 .budget-line p { margin: .25rem 0 0; }
-.forecast-alert { color: #88560f; }
 .expense-row { border-top: 1px solid #e1e9f4; margin-top: .8rem; padding-top: .8rem; }
 .expense-row > div { flex: 1 1 15rem; }
 .expense-row p { margin: .25rem 0; }

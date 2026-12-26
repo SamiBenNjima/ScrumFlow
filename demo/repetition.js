@@ -87,7 +87,7 @@ async page => {
   await field('Probabilité (1 à 5)').fill('3')
   await field('Impact (1 à 5)').fill('4')
   await submit('Déclarer', 201)
-  await check('Risque', 'Criticité · 12 / 25')
+  await check('Risque', 'Modérée · 12 / 25')
   await go('Kanban')
   const move = async (name, value) => {
     const selector = field('Statut — ' + name)
