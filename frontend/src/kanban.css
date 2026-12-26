@@ -17,6 +17,8 @@
 .kanban .board article { padding: .8rem; font-size: .87rem; }
 .kanban .board article[draggable=true] { cursor: grab; }
 .kanban .board p { margin: .5rem 0; }
+.kanban .task-assignment { color: var(--muted); font-weight: 600; }
+.kanban .task-assignment select { padding-right: 28px; font-weight: 400; }
 .kanban .board .task-title { padding: 0; margin: 0; text-align: left; background: transparent; color: #204d94; font-weight: 650; font-size: 1rem; }
 .kanban .task-title:hover { text-decoration: underline; }
 .kanban .task-priority { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; color: #204d94; background: #e1eaff; }

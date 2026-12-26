@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
@@ -13,7 +13,6 @@ import { Field } from './Field'
 import './kanban.css'
 
 type Task = z.infer<typeof card>
-type Team = z.infer<typeof roster>
 type Status = Task['status']
 const statuses = Object.keys(columns) as Status[]
 const priorities = { HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' }
@@ -84,6 +83,25 @@ function Board({ projectId, teamId, current, stories, active }: {
       t.title.toLowerCase().includes(search.trim().toLowerCase())
   })
   const detail = tasks.find(t => t.id === selected)
+  const taskOwner = (task: Task) => {
+    const userId = owners.get(task.id)
+    if (!canEdit || task.status === 'TERMINE') {
+      return <p className="task-owner"><img src="/scrumflow/user.svg" alt="" />
+        {members.find(m => m.userId === userId)?.name ?? 'Sans responsable'}
+      </p>
+    }
+    return <label className="task-assignment">Responsable
+      <select aria-label={'Responsable — ' + task.title} value={userId ?? ''} disabled={save.isPending}
+        onChange={e => save.mutate({
+          url: teamPath + '/tasks/' + task.id, method: 'POST', data: { projectId, userId: e.target.value || null },
+        })}>
+        <option value="">Sans responsable</option>
+        {members.map(m => <option key={m.userId} value={m.userId}>
+          {m.name} · {m.account ?? 'Compte à associer'}
+        </option>)}
+      </select>
+    </label>
+  }
   const resetFilters = () => {
     setSearch('')
     setPriority('')
@@ -164,7 +182,7 @@ function Board({ projectId, teamId, current, stories, active }: {
             }}>{t.title}</button>
           <span className={'task-priority ' + t.priority}>{priorities[t.priority]}</span>
           {t.dueDate && <p className={overdue(t) ? 'warning' : ''}><img src="/scrumflow/calendar1.svg" alt="" />{date(t.dueDate)}{overdue(t) && ' · En retard'}</p>}
-          <p className="task-owner"><img src="/scrumflow/user.svg" alt="" />{members.find(m => m.userId === owners.get(t.id))?.name ?? 'Sans responsable'}</p>
+          {taskOwner(t)}
           {t.blocker && <p className="warning">Bloquée · {t.blocker}</p>}
           {!!t.subtasks.length && <p><img src="/scrumflow/check.svg" alt="" />{t.subtasks.filter(s => s.done).length} / {t.subtasks.length} sous-tâches</p>}
           {dev && !frozen && <label>Statut
@@ -177,8 +195,8 @@ function Board({ projectId, teamId, current, stories, active }: {
       </section>)}
     </div>
     {sm && !frozen && <button disabled={save.isPending} onClick={() => { close.reset(); setReview(true) }}>Clôturer le sprint</button>}
-    {detail && <TaskDetails item={detail} team={team.data} owner={owners.get(detail.id)} projectId={projectId} teamPath={teamPath}
-      edit={!frozen && (sm || dev)} assign={sm && !frozen && detail.status !== 'TERMINE'}
+    {detail && <TaskDetails item={detail} owner={taskOwner(detail)}
+      edit={!frozen && (sm || dev)}
       busy={save.isPending} error={save.error?.message} write={save.mutate} dismiss={() => setSelected('')} />}
     {review && <dialog className="project-dialog" ref={show} onCancel={() => setReview(false)} aria-label="Récapitulatif du sprint">
       <h2>Récapitulatif du sprint</h2>
@@ -260,19 +278,15 @@ function AddTask({ projectId, current, available, dismiss, added }: {
   </dialog>
 }
 
-function TaskDetails({ item, team, owner, projectId, teamPath, edit, assign, busy, error, write, dismiss }: {
-  item: Task; team: Team; owner?: string; projectId: string; teamPath: string; edit: boolean; assign: boolean
+function TaskDetails({ item, owner, edit, busy, error, write, dismiss }: {
+  item: Task; owner: ReactNode; edit: boolean
   busy: boolean; error?: string; write: (change: Write, options?: { onSuccess: () => void }) => void; dismiss: () => void
 }) {
   const url = '/tasks/' + item.id
   return <dialog className="project-dialog task-dialog" ref={show} onCancel={dismiss} aria-label={item.title}>
     <h2>{item.title}</h2>
     <p>{columns[item.status]} · {item.points} points</p>
-    {assign ? <label>Responsable<select value={owner ?? ''} disabled={busy} onChange={e =>
-      write({ url: teamPath + '/tasks/' + item.id, method: 'POST', data: { projectId, userId: e.target.value || null } })}>
-      <option value="">Sans responsable</option>
-      {team.members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
-    </select></label> : <p>{team.members.find(m => m.userId === owner)?.name ?? 'Sans responsable'}</p>}
+    {owner}
     {edit ? <form onSubmit={event => {
       event.preventDefault()
       const fields = Object.fromEntries(new FormData(event.currentTarget))
