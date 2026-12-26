@@ -6,7 +6,7 @@ import routes from '../../contracts/routes.json'
 import { request } from './api'
 import { roster } from './Workspace'
 import { auth } from './auth'
-import { sprint, total, useBacklog, type Sprint, type Story } from './Backlog'
+import { SprintForm, sprint, total, useBacklog, type Sprint, type Story } from './Backlog'
 import { Distribution } from './Analytics'
 import { board, card, columns } from './SprintViews'
 import { Field } from './Field'
@@ -27,17 +27,16 @@ export function Kanban({ projectId, teamId, active }: { projectId: string; teamI
   if (query.isError) return <p role="alert">Impossible de charger le sprint.</p>
   const current = query.data.activeSprint
   if (!current) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
-  const available = query.data.stories.filter(item => !current.stories.some(s => s.id === item.id))
   return <Board key={current.details.id} projectId={projectId} teamId={teamId} current={current}
-    available={available} canAdd={active && auth.hasRealmRole('PO')} />
+    stories={query.data.stories} active={active} />
 }
 
 type Write = { url: string; data?: object; method?: 'POST' | 'PATCH' | 'DELETE' }
 
-function Board({ projectId, teamId, current, available, canAdd }: {
-  projectId: string; teamId: string; current: Sprint; available: Story[]; canAdd: boolean
+function Board({ projectId, teamId, current, stories, active }: {
+  projectId: string; teamId: string; current: Sprint; stories: Story[]; active: boolean
 }) {
-  const { id, goal } = current.details
+  const { id, goal, capacity } = current.details
   const cache = useQueryClient()
   const path = '/sprints/' + id
   const teamPath = '/teams/' + teamId
@@ -51,7 +50,7 @@ function Board({ projectId, teamId, current, available, canAdd }: {
   const [dragging, setDragging] = useState('')
   const [selected, setSelected] = useState('')
   const [review, setReview] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const [action, setAction] = useState<'add' | 'edit' | null>(null)
   const save = useMutation({
     mutationFn: ({ url, data, method = 'PATCH' }: Write) =>
       request(url, url.endsWith('/status') ? card.omit({ subtasks: true }) : z.null(), undefined, { method, data }),
@@ -71,6 +70,9 @@ function Board({ projectId, teamId, current, available, canAdd }: {
   const me = members.find(m => m.subject === auth.subject)
   const sm = auth.hasRealmRole('SM')
   const dev = auth.hasRealmRole('DEV')
+  const canAdd = active && !frozen && auth.hasRealmRole('PO')
+  const canEdit = active && !frozen && sm
+  const committed = total(current.stories)
   const movable = dev && !frozen && !save.isPending
   const overdue = (t: Task) => t.status !== 'TERMINE' && !!t.dueDate && t.dueDate < today()
   const visible = tasks.filter(t => {
@@ -100,11 +102,18 @@ function Board({ projectId, teamId, current, available, canAdd }: {
       label: columns[status], value: tasks.filter(t => t.status === status).reduce((sum, t) => sum + t.points, 0),
     }))} />
     <div className="kanban-heading">
-      <h2>Tableau du sprint</h2>
-      {canAdd && !frozen && <button className="primary" onClick={() => setAdding(true)}>Ajouter une tâche</button>}
+      <div>
+        <h2>Tableau du sprint</h2>
+        <p>{committed} / {capacity} points engagés · {capacity - committed} points disponibles</p>
+      </div>
+      {canEdit && <button className="primary" onClick={() => setAction('edit')}>Modifier le sprint</button>}
+      {canAdd && <button className="primary" onClick={() => setAction('add')}>Ajouter une tâche</button>}
     </div>
-    {adding && canAdd && !frozen && <AddTask projectId={projectId} current={current} available={available}
-      dismiss={() => setAdding(false)} added={() => { resetFilters(); setAdding(false) }} />}
+    {action === 'edit' && canEdit && <SprintForm modal projectId={projectId} current={current}
+      stories={stories} team={team.data} close={() => setAction(null)} />}
+    {action === 'add' && canAdd && <AddTask projectId={projectId} current={current}
+      available={stories.filter(item => !current.stories.some(s => s.id === item.id))}
+      dismiss={() => setAction(null)} added={() => { resetFilters(); setAction(null) }} />}
     <div className="kanban-filters">
       <button aria-pressed={mine} onClick={() => { setMine(!mine); setOwner('') }}>Mes tâches</button>
       <input type="search" aria-label="Rechercher une tâche" placeholder="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} />

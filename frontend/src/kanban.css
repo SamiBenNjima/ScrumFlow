@@ -1,5 +1,13 @@
 .kanban-heading, .kanban-filters, .kanban-actions, .subtask { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .kanban-heading { justify-content: space-between; }
+.kanban-heading p { margin: .25rem 0 0; }
+.sprint-dialog { width: min(620px, 94%); }
+.sprint-dialog .sprint-form { gap: .75rem; }
+.sprint-dialog .dates > div { flex: 1 1 10rem; min-width: 0; }
+.sprint-dialog .sprint-form fieldset { min-width: 0; padding: .6rem; }
+.sprint-dialog .sprint-form input[type="checkbox"] { flex-shrink: 0; }
+.sprint-dialog .sprint-form output:not(.overload) { color: var(--accent); }
+.sprint-actions { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
 .task-dialog form > a { padding: 0; color: var(--accent); }
 .task-dialog output.overload { color: var(--danger); font-weight: 650; }
 .kanban-filters input { flex: 1 1 11rem; min-width: 0; }

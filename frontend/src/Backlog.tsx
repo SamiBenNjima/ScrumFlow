@@ -82,7 +82,7 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
         </p>)}
       </details>}
     {canPlan && stories.length > 0 && (!activeSprint || editing) &&
-      <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId} path={path}
+      <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId}
         current={activeSprint} team={team.data} close={() => setEditing(false)} />}
     <Directory path={path} projectId={projectId} items={items} current={activeSprint} team={team.data} edit={canEdit} />
   </section>
@@ -202,10 +202,11 @@ function StoryForm({ team, item, committed, submit, busy }: {
   </form>
 }
 
-function SprintForm({ stories, projectId, path, current, team, close }: {
-  stories: Story[]; projectId: string; path: string; current: Sprint | null; team: Team; close: () => void
+export function SprintForm({ stories, projectId, current, team, close, modal = false }: {
+  stories: Story[]; projectId: string; current: Sprint | null; team: Team; close: () => void; modal?: boolean
 }) {
   const cache = useQueryClient()
+  const path = routes.artifacts.replace('{id}', projectId)
   const [ids, setIds] = useState<string[]>(current?.stories.map(s => s.id) ?? [])
   const [previousIds] = useState(() => current?.stories.map(s => s.id))
   const [capacity, setCapacity] = useState(current?.details.capacity ?? 8)
@@ -231,7 +232,7 @@ function SprintForm({ stories, projectId, path, current, team, close }: {
     start.mutate({ ...fields, capacity, previousIds, storyIds: selected.map(s => s.id) })
   }
 
-  return <article>
+  const content = <>
     <h2>{current ? 'Modifier le sprint actif' : 'Planifier un sprint'}</h2>
     <form className="sprint-form" onSubmit={submit} onChange={() => start.reset()}>
       <Field name="goal" label="Objectif du sprint" defaultValue={current?.details.goal} required maxLength={250} pattern=".*\S.*" />
@@ -259,8 +260,17 @@ function SprintForm({ stories, projectId, path, current, team, close }: {
           : 'Reste ' + (capacity - points) + ' points'}
       </output>
       {current && <label>Motif de la modification<textarea name="reason" required maxLength={500} /></label>}
-      <button disabled={!selected.length || start.isPending}>{current ? 'Enregistrer le sprint' : 'Démarrer le sprint'}</button>
+      <div className="sprint-actions">
+        {modal && <button type="button" disabled={start.isPending} onClick={close}>Annuler</button>}
+        <button type="submit" disabled={!selected.length || start.isPending}>{current ? 'Enregistrer le sprint' : 'Démarrer le sprint'}</button>
+      </div>
       {start.isError && <span role="alert">{start.error.message}</span>}
     </form>
-  </article>
+  </>
+  if (!modal) return <article>{content}</article>
+  return <dialog className="project-dialog sprint-dialog" aria-label="Modifier le sprint actif"
+    ref={node => { if (node && !node.open) node.showModal() }}
+    onCancel={event => { if (start.isPending) event.preventDefault(); else close() }}>
+    {content}
+  </dialog>
 }
