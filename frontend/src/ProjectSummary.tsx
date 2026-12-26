@@ -6,7 +6,8 @@ import { request } from './api'
 import { auth } from './auth'
 import { Field } from './Field'
 import { useBacklog, type Sprint } from './Backlog'
-import { budget, risk } from './ProjectOperations'
+import { budget } from './ProjectOperations'
+import { critical, risk } from './Risks'
 import { deliveries } from './Deliverables'
 import { board, report } from './SprintViews'
 import { amount, BudgetRing } from './Analytics'
@@ -20,7 +21,6 @@ const timeline = z.object({
 const date = (day: string) => new Date(day).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
 const dateTime = (instant: string) => new Date(instant).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 const today = () => new Date().toLocaleDateString('sv-SE')
-const critical = 15
 
 function usePanel<T>(path: string, schema: z.ZodType<T>) {
   return useQuery({ queryKey: [path], queryFn: ({ signal }) => request(path, schema, signal) })

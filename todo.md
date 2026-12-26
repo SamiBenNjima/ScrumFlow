@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 10. Risques
-- Matrice interactive avec accès aux risques de chaque case.
-- Filtres par criticité, responsable et état, dont « En traitement ».
-- Responsable, échéance et checklist de mitigation.
-- Historique des réévaluations.
-
 ## 11. Livrables
 - Chronologie des soumissions, décisions, dates et auteurs.
 - Fichiers ou liens, aperçu et téléchargement.

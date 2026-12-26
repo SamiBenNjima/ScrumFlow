@@ -164,6 +164,26 @@ INSERT INTO risks (id,project_id,description,probability,impact,mitigation,close
 ('00001111-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','Retard de livraison des pièces',3,4,'Valider les délais avec le fournisseur',false),
 ('00001112-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Données de stock incomplètes',4,4,'Contrôler les imports chaque semaine',true)
 ON CONFLICT DO NOTHING;
+UPDATE risks SET owner_id='00000310-0000-4000-8000-000000000001',due_date=current_date+8,in_treatment=true
+WHERE id='00001110-0000-4000-8000-000000000001' AND owner_id IS NULL;
+INSERT INTO risks (id,project_id,description,probability,impact,mitigation,in_treatment,owner_id,due_date,revision)
+VALUES ('00001113-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001',
+    'Indisponibilité du portail pendant les inscriptions',4,4,'Tester la montée en charge avant les inscriptions',
+    true,'00000312-0000-4000-8000-000000000001',current_date+10,2)
+ON CONFLICT DO NOTHING;
+INSERT INTO mitigation_steps (id,risk_id,title,done) VALUES
+('00001120-0000-4000-8000-000000000001','00001110-0000-4000-8000-000000000001','Contrôler les accès aux fiches des apprenants',true),
+('00001121-0000-4000-8000-000000000001','00001113-0000-4000-8000-000000000001','Simuler 200 inscriptions simultanées',true),
+('00001122-0000-4000-8000-000000000001','00001113-0000-4000-8000-000000000001','Vérifier le temps de réponse du serveur',false)
+ON CONFLICT DO NOTHING;
+INSERT INTO risk_assessments (risk_id,previous_probability,previous_impact,probability,impact,reason,author,assessed_at)
+SELECT x.id::uuid,x.old_p,x.old_i,x.p,x.i,x.reason,'sm',now()-make_interval(days=>x.age)
+FROM (VALUES
+    ('00001110-0000-4000-8000-000000000001',NULL,NULL,2,4,'Déclaration initiale',7),
+    ('00001113-0000-4000-8000-000000000001',NULL,NULL,3,4,'Déclaration initiale',4),
+    ('00001113-0000-4000-8000-000000000001',3,4,4,4,'Le test de charge a révélé des délais de réponse élevés.',1)
+) AS x(id,old_p,old_i,p,i,reason,age)
+WHERE NOT EXISTS (SELECT 1 FROM risk_assessments a WHERE a.risk_id=x.id::uuid);
 \connect deliverables
 INSERT INTO deliverables (id,project_id,sprint_id,version,description,status,submitted_by,approved_by,approved_at) VALUES
 ('00001211-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','00000611-0000-4000-8000-000000000001','1.2','Créer un bon de visite','EN_ATTENTE','dev',NULL,NULL),

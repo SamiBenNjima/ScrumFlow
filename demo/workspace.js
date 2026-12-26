@@ -61,9 +61,9 @@ async page => {
   await expect('Salma Test · DEV')
   await click('Risques')
   await select('Portail de formation')
-  await click('Plan de mitigation')
+  await page.locator('.risk-card').filter({ hasText: 'Accès aux données personnelles' }).getByText('Plan de mitigation').click()
   await field('Action prévue').fill('Revoir les habilitations chaque mois')
   await click('Enregistrer le plan')
-  await expect('Ouvert · Revoir les habilitations chaque mois')
+  await expect('Revoir les habilitations chaque mois')
   return 'Création, budget, backlog, synthèse, rejet, équipe et mitigation vérifiés.'
 }

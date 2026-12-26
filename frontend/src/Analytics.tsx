@@ -40,31 +40,6 @@ export function Distribution({ title, entries, unit = '' }: {
   </article>
 }
 
-export function RiskMatrix({ risks }: { risks: { probability: number; impact: number; closed: boolean }[] }) {
-  const open = risks.filter(row => !row.closed)
-  const cells = new Map<number, number>()
-  for (const risk of open) {
-    const key = risk.probability * 10 + risk.impact
-    cells.set(key, (cells.get(key) ?? 0) + 1)
-  }
-  return <article className="risk-matrix">
-    <h2>Cartographie des risques ouverts</h2>
-    <p>{open.length} ouverts · {risks.length - open.length} clôturés</p>
-    <table aria-label="Probabilité et impact des risques ouverts">
-      <thead><tr><th>Probabilité / Impact</th>{[1,2,3,4,5].map(n => <th key={n}>{n}</th>)}</tr></thead>
-      <tbody>{[5,4,3,2,1].map(p => <tr key={p}><th scope="row">{p}</th>
-        {[1,2,3,4,5].map(i => {
-          const count = cells.get(p * 10 + i) ?? 0
-          return <td key={i} title={count + ' risque(s) · Criticité ' + p * i}
-            style={{ background: 'hsl(' + (145 - 5.6 * p * i) + ' 75% ' + (94 - p * i * .75) + '%)' }}>
-            {count || '–'}
-          </td>
-        })}
-      </tr>)}</tbody>
-    </table>
-  </article>
-}
-
 export function Bars({ entries, format = String, scale }: {
   entries: { label: string; value: number }[]; format?: (n: number) => string
   scale?: number
