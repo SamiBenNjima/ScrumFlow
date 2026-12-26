@@ -22,11 +22,15 @@
 .invoice-total, .invoice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 .invoice-total { padding: 1rem 0; border-block: 1px solid #e1e9f4; }
 .invoice-total strong { margin: 0; color: #245cce; }
-.invoice { overflow-wrap: anywhere; }
+.invoice-sheet { overflow-wrap: anywhere; }
+.invoice-sheet small { color: #526681; font-size: .95rem; }
+.invoice-sheet dl { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.invoice-sheet dd { margin: 0; text-align: right; }
+.invoice-print { display: none; }
 @media print {
-  body:has(.invoice[open]) header, body:has(.invoice[open]) nav, main:has(.invoice[open]) > :not(.finance-report),
-  .finance-report:has(.invoice[open]) > :not(.invoice), .invoice-actions { display: none; }
-  .invoice[open] { position: static; width: 100%; max-width: none; padding: 0; }
-  .invoice::backdrop { background: white; }
-  .layout:has(.invoice[open]) { display: block; }
+  body:has(.invoice-print) #root { display: none; }
+  .invoice-print { display: block; color: #183153; background: white; font: 12pt/1.5 system-ui, sans-serif; }
+  .invoice-print h2 { font-size: 20pt; }
+  .invoice-print .invoice-total { margin-top: 2rem; }
+  body:has(.invoice-print) { background: white; }
 }

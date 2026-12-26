@@ -17,7 +17,7 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Rapports. Comparer les points engagés, livrés et reportés par sprint avec des anneaux. Conserver les courbes quotidiennes.
 
 ## 5. Facture
-- [ ] Budget. Corriger « Imprimer la facture », vérifier le PDF avec référence, projet, date, montant et état. Préserver le téléchargement du justificatif.
+- [x] Budget. Corriger « Imprimer la facture », vérifier le PDF avec référence, projet, date, montant et état. Préserver le téléchargement du justificatif.
 
 ## 6. Mise en page
 - [ ] Adapter la largeur du contenu et les espacements à l’écran. Vérifier les 12 vues à 390, 768 et 1 440 px.

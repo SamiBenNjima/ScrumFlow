@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
@@ -177,12 +178,8 @@ export function Budget({ projectId, projectName, archived }: { projectId: string
     </article>
     {invoice && <dialog className="project-dialog invoice" aria-label="Facture" ref={node => { if (node && !node.open) node.showModal() }}
       onCancel={() => setInvoice(null)}>
-      <h2>Facture · {invoice.invoice}</h2>
-      <p>{projectName} · {date(invoice.date)}</p>
-      <p>Enregistrée par {invoice.author}</p>
-      <div className="invoice-total"><b>{invoice.category}</b><strong>{amount(invoice.amount)}</strong></div>
-      <p>État · {invoiceStatus(invoice)}</p>
-      {invoice.filename && <p>Justificatif · {invoice.filename}</p>}
+      <Invoice item={invoice} projectName={projectName} />
+      {createPortal(<div className="invoice-print"><Invoice item={invoice} projectName={projectName} /></div>, document.body)}
       <div className="invoice-actions">
         <button onClick={() => setInvoice(null)}>Fermer</button>
         <button onClick={() => window.print()}>Imprimer la facture</button>
@@ -190,6 +187,20 @@ export function Budget({ projectId, projectName, archived }: { projectId: string
     </dialog>}
     {editing && <ExpenseEditor item={editing === 'new' ? undefined : editing} path={expenses}
       busy={save.isPending} error={save.error?.message} close={() => setEditing(null)} submit={save.mutate} />}
+  </section>
+}
+
+function Invoice({ item, projectName }: { item: Expense; projectName: string }) {
+  return <section className="invoice-sheet">
+    <small>ScrumFlow · {projectName}</small>
+    <h2>Facture · {item.invoice}</h2>
+    <dl>
+      <dt>Date de la dépense</dt><dd>{date(item.date)}</dd>
+      <dt>Enregistrée par</dt><dd>{item.author}</dd>
+      <dt>État</dt><dd>{invoiceStatus(item)}</dd>
+      {item.filename && <><dt>Justificatif</dt><dd>{item.filename}</dd></>}
+    </dl>
+    <div className="invoice-total"><b>{item.category}</b><strong>{amount(item.amount)}</strong></div>
   </section>
 }
 
