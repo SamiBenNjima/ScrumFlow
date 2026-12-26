@@ -1,0 +1,22 @@
+.kanban-filters, .kanban-actions, .subtask { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.kanban-filters input { flex: 1 1 11rem; min-width: 0; }
+.kanban-filters button[aria-pressed=true] { background: #245cce; color: white; }
+.kanban .board section { background: #edf2fa; min-height: 10rem; min-width: 0; }
+.kanban .board .drop-target { outline: 2px dashed #719bea; }
+.kanban .board article { padding: .8rem; font-size: .87rem; }
+.kanban .board article[draggable=true] { cursor: grab; }
+.kanban .board p { margin: .5rem 0; }
+.kanban .board .task-title { padding: 0; margin: 0; text-align: left; background: transparent; color: #204d94; font-weight: 650; font-size: 1rem; }
+.kanban .task-title:hover { text-decoration: underline; }
+.kanban .task-priority { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; color: #204d94; background: #e1eaff; }
+.kanban .task-priority.HAUTE, .kanban .warning { color: #9d2525; background: #fff0ef; }
+.kanban .task-priority.BASSE { color: #0a624e; background: #d9f6ec; }
+.kanban .warning { padding: .3rem; border-radius: .3rem; }
+.kanban-actions { justify-content: flex-end; margin-top: 1.2rem; }
+.kanban-actions button:last-child { background: #245cce; color: white; }
+.kanban dialog { overflow-wrap: anywhere; }
+.task-dialog > label { display: grid; gap: .3rem; margin-top: 1rem; }
+.task-dialog textarea { font: inherit; border-radius: 6px; min-height: 4rem; padding: .6rem; }
+.task-dialog input, .task-dialog textarea, .task-dialog select { min-width: 0; max-width: 100%; }
+.subtask { justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid #e1e9f4; }
+.subtask button { font-size: .85rem; background: #fff0ef; color: #9d2525; }

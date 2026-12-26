@@ -39,12 +39,16 @@ class BoardClient {
         }
     }
 
-    List<Task> freeze(UUID id, String token) {
+    List<Task> freeze(UUID id, String token, Long revision) {
         try {
-            Task[] tasks = client.post().uri("/api/v1/internal/sprints/{id}/freeze", id)
+            String url = "/api/v1/internal/sprints/{id}/freeze";
+            if (revision != null) url += "?revision=" + revision;
+            Task[] tasks = client.post().uri(url, id)
                 .header("Authorization", token).retrieve().body(Task[].class);
             if (tasks == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
             return List.of(tasks);
+        } catch (org.springframework.web.client.HttpClientErrorException.Conflict e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         } catch (RestClientException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }

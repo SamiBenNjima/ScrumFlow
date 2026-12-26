@@ -108,7 +108,8 @@ async page => {
 
   await switchRole('sm')
   await go('Kanban')
-  await submit('Clôturer le sprint', 200)
+  await button('Clôturer le sprint').click()
+  await submit('Confirmer la clôture', 200)
   await go('Rapports')
   await check('Rapport et incrément', 'Vélocité · 3 points', '1 / 2 stories terminées',
     'Consulter les salles disponibles · 3 points', 'Réserver une salle · 5 points · En cours')

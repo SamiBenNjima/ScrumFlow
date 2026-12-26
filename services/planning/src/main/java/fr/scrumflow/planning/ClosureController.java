@@ -44,6 +44,7 @@ class ClosureController {
     @PostMapping("/close")
     @Transactional
     SprintClos close(@PathVariable UUID id, @RequestHeader("Authorization") String token,
+                     @RequestParam(required=false) Long revision,
                      @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
         var sprint = db.sql("SELECT project_id, goal, status FROM sprints WHERE id = :id FOR UPDATE")
             .param("id", id).query(Sprint.class).optional()
@@ -53,7 +54,7 @@ class ClosureController {
                 .param("id", id).query(String.class).single();
             return json.readValue(payload, SprintClos.class);
         }
-        var tasks = boards.freeze(id, token);
+        var tasks = boards.freeze(id, token, revision);
         var stories = planning.selection(id);
         if (stories.size() != tasks.size() || stories.stream().anyMatch(story -> tasks.stream()
                 .noneMatch(t -> t.storyId().equals(story.id()) && t.points() == story.points()))) {

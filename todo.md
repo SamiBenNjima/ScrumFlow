@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 6. Kanban
-- Glisser-déposer et commandes clavier.
-- Responsables, priorités, échéances, sous-tâches et blocages.
-- Filtres et vue « Mes tâches ».
-- Récapitulatif avant clôture des stories terminées et reportées.
-
 ## 7. Rapports
 - Vélocité multisprint et comparaison des points engagés, livrés et reportés.
 - Historique quotidien pour burndown et burnup.

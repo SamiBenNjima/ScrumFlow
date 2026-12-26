@@ -1,0 +1,212 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { z } from 'zod'
+import { request } from './api'
+import { roster } from './Workspace'
+import { auth } from './auth'
+import { useBacklog } from './Backlog'
+import { Distribution } from './Analytics'
+import { board, card, columns } from './SprintViews'
+import { Field } from './Field'
+import './kanban.css'
+
+type Task = z.infer<typeof card>
+type Team = z.infer<typeof roster>
+type Status = Task['status']
+const statuses = Object.keys(columns) as Status[]
+const priorities = { HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' }
+const today = () => new Date().toLocaleDateString('sv-SE')
+const date = (iso: string) => iso.split('-').reverse().join('/')
+const show = (node: HTMLDialogElement | null) => { if (node && !node.open) node.showModal() }
+
+export function Kanban({ projectId, teamId }: { projectId: string; teamId: string }) {
+  const query = useBacklog(projectId)
+  if (query.isPending) return <p>Chargement…</p>
+  if (query.isError) return <p role="alert">Impossible de charger le sprint.</p>
+  const active = query.data.activeSprint
+  if (!active) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
+  return <Board key={active.details.id} projectId={projectId} teamId={teamId} id={active.details.id} goal={active.details.goal} />
+}
+
+type Write = { url: string; data?: object; method?: 'POST' | 'PATCH' | 'DELETE' }
+
+function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: string; id: string; goal: string }) {
+  const cache = useQueryClient()
+  const path = '/sprints/' + id
+  const teamPath = '/teams/' + teamId
+  const query = useQuery({ queryKey: [path], queryFn: ({ signal }) => request(path + '/board', board, signal) })
+  const team = useQuery({ queryKey: [teamPath], queryFn: ({ signal }) => request(teamPath, roster, signal) })
+  const [search, setSearch] = useState('')
+  const [owner, setOwner] = useState('')
+  const [priority, setPriority] = useState('')
+  const [filter, setFilter] = useState('')
+  const [mine, setMine] = useState(false)
+  const [dragging, setDragging] = useState('')
+  const [selected, setSelected] = useState('')
+  const [review, setReview] = useState(false)
+  const save = useMutation({
+    mutationFn: ({ url, data, method = 'PATCH' }: Write) =>
+      request(url, url.endsWith('/status') ? card.omit({ subtasks: true }) : z.null(), undefined, { method, data }),
+    onSettled: (_, __, change) => cache.invalidateQueries({ queryKey: [change.url.startsWith('/teams/') ? teamPath : path] }),
+  })
+  const close = useMutation({
+    mutationFn: (revision: number) => request(path + '/close?revision=' + revision, z.object({ sprintId: z.uuid() }),
+      undefined, { method: 'POST' }),
+    onSuccess: () => cache.invalidateQueries(),
+    onError: () => cache.invalidateQueries({ queryKey: [path] }),
+  })
+  if (query.isError || team.isError) return <p role="alert">Impossible de charger le tableau ou l’équipe.</p>
+  if (!query.data || !team.data) return <p>Chargement…</p>
+  const { tasks, frozen, revision } = query.data
+  const { assignments, members } = team.data
+  const owners = new Map(assignments.map(a => [a.taskId, a.userId]))
+  const me = members.find(m => m.subject === auth.subject)
+  const sm = auth.hasRealmRole('SM')
+  const dev = auth.hasRealmRole('DEV')
+  const movable = dev && !frozen && !save.isPending
+  const overdue = (t: Task) => t.status !== 'TERMINE' && !!t.dueDate && t.dueDate < today()
+  const visible = tasks.filter(t => {
+    const assigned = owners.get(t.id)
+    return (!mine || (!!me && assigned === me.userId)) &&
+      (!owner || (owner === 'none' ? !assigned : owner === assigned)) &&
+      (!priority || t.priority === priority) &&
+      (!filter || (filter === 'blocked' ? !!t.blocker : overdue(t))) &&
+      t.title.toLowerCase().includes(search.trim().toLowerCase())
+  })
+  const detail = tasks.find(t => t.id === selected)
+  const move = (task: Task, status: Status) => {
+    if (!movable || status === task.status) return
+    save.mutate({ url: '/tasks/' + task.id + '/status', data: { status } }, {
+      onSuccess: () => document.getElementById('task-' + task.id)?.focus(),
+    })
+  }
+  return <section className="kanban">
+    <h2>{goal}</h2>
+    <Distribution title="Avancement du sprint" unit=" pts" entries={statuses.map(status => ({
+      label: columns[status], value: tasks.filter(t => t.status === status).reduce((sum, t) => sum + t.points, 0),
+    }))} />
+    <div className="kanban-filters">
+      <button aria-pressed={mine} onClick={() => { setMine(!mine); setOwner('') }}>Mes tâches</button>
+      <input type="search" aria-label="Rechercher une tâche" placeholder="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} />
+      <select aria-label="Filtrer par responsable" value={owner} onChange={e => { setMine(false); setOwner(e.target.value) }}>
+        <option value="">Tous les responsables</option><option value="none">Sans responsable</option>
+        {members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+      </select>
+      <select aria-label="Filtrer par priorité" value={priority} onChange={e => setPriority(e.target.value)}>
+        <option value="">Toutes les priorités</option>
+        {Object.entries(priorities).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+      </select>
+      <select aria-label="Filtrer par suivi" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="">Tous les suivis</option><option value="blocked">Bloquées</option><option value="late">En retard</option>
+      </select>
+    </div>
+    {mine && !me && <p>Associez votre compte à votre fiche dans <Link to={'/teams?project=' + projectId}>Équipe</Link> pour voir vos tâches.</p>}
+    <p role="status">{visible.length} sur {tasks.length} tâches{dev && !frozen && ' · Glissez une carte ou utilisez ← et → sur son titre.'}</p>
+    {save.isError && !detail && <p role="alert">{save.error.message}</p>}
+    <div className="board">
+      {statuses.map(status => <section key={status} aria-label={columns[status]} className={dragging ? 'drop-target' : ''}
+        onDragOver={e => { if (dragging && movable) e.preventDefault() }}
+        onDrop={e => {
+          e.preventDefault()
+          const source = tasks.find(t => t.id === dragging)
+          if (source) move(source, status)
+          setDragging('')
+        }}>
+        <h3>{columns[status]} <span className="column-count">{visible.filter(t => t.status === status).length}</span></h3>
+        {visible.filter(t => t.status === status).map(t => <article key={t.id} draggable={movable}
+          onDragStart={e => {
+            e.dataTransfer.setData('text/plain', t.id)
+            e.dataTransfer.effectAllowed = 'move'
+            setDragging(t.id)
+          }} onDragEnd={() => setDragging('')}>
+          <button id={'task-' + t.id} className="task-title" onClick={() => { save.reset(); setSelected(t.id) }}
+            aria-keyshortcuts={dev ? 'ArrowLeft ArrowRight' : undefined}
+            onKeyDown={e => {
+              if (!movable || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+              e.preventDefault()
+              const next = statuses[statuses.indexOf(status) + (e.key === 'ArrowRight' ? 1 : -1)]
+              if (next) move(t, next)
+            }}>{t.title}</button>
+          <p>{t.points} points · {members.find(m => m.userId === owners.get(t.id))?.name ?? 'Sans responsable'}</p>
+          <span className={'task-priority ' + t.priority}>{priorities[t.priority]}</span>
+          {t.dueDate && <p className={overdue(t) ? 'warning' : ''}>{date(t.dueDate)}{overdue(t) && ' · En retard'}</p>}
+          {t.blocker && <p className="warning">Bloquée · {t.blocker}</p>}
+          {!!t.subtasks.length && <p>{t.subtasks.filter(s => s.done).length}/{t.subtasks.length} sous-tâches</p>}
+          {dev && !frozen && <label>Statut
+            <select aria-label={'Statut — ' + t.title} value={status} disabled={!movable}
+              onChange={e => move(t, e.target.value as Status)}>
+              {statuses.map(key => <option key={key} value={key}>{columns[key]}</option>)}
+            </select>
+          </label>}
+        </article>)}
+      </section>)}
+    </div>
+    {sm && !frozen && <button disabled={save.isPending} onClick={() => { close.reset(); setReview(true) }}>Clôturer le sprint</button>}
+    {detail && <TaskDetails item={detail} team={team.data} owner={owners.get(detail.id)} projectId={projectId} teamPath={teamPath}
+      edit={!frozen && (sm || dev)} assign={sm && !frozen && detail.status !== 'TERMINE'}
+      busy={save.isPending} error={save.error?.message} write={save.mutate} dismiss={() => setSelected('')} />}
+    {review && <dialog className="project-dialog" ref={show} onCancel={() => setReview(false)} aria-label="Récapitulatif du sprint">
+      <h2>Récapitulatif du sprint</h2>
+      <p>{goal} · Toutes les tâches, y compris celles masquées par les filtres.</p>
+      {['Terminées', 'Reportées'].map((label, index) => {
+        const group = tasks.filter(t => (t.status === 'TERMINE') === (index === 0))
+        return <section key={label}>
+          <h3>{label} · {group.length} · {group.reduce((sum, t) => sum + t.points, 0)} points</h3>
+          {group.map(t => <p key={t.id}>{t.title} · {t.points} points · {columns[t.status]}</p>)}
+        </section>
+      })}
+      {close.isError && <p role="alert">{close.error.message}</p>}
+      <div className="kanban-actions">
+        <button disabled={close.isPending} onClick={() => setReview(false)}>Annuler</button>
+        <button disabled={close.isPending || query.isFetching} onClick={() => close.mutate(revision)}>Confirmer la clôture</button>
+      </div>
+    </dialog>}
+  </section>
+}
+
+function TaskDetails({ item, team, owner, projectId, teamPath, edit, assign, busy, error, write, dismiss }: {
+  item: Task; team: Team; owner?: string; projectId: string; teamPath: string; edit: boolean; assign: boolean
+  busy: boolean; error?: string; write: (change: Write, options?: { onSuccess: () => void }) => void; dismiss: () => void
+}) {
+  const url = '/tasks/' + item.id
+  return <dialog className="project-dialog task-dialog" ref={show} onCancel={dismiss} aria-label={item.title}>
+    <h2>{item.title}</h2>
+    <p>{columns[item.status]} · {item.points} points</p>
+    {assign ? <label>Responsable<select value={owner ?? ''} disabled={busy} onChange={e =>
+      write({ url: teamPath + '/tasks/' + item.id, method: 'POST', data: { projectId, userId: e.target.value || null } })}>
+      <option value="">Sans responsable</option>
+      {team.members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+    </select></label> : <p>{team.members.find(m => m.userId === owner)?.name ?? 'Sans responsable'}</p>}
+    {edit ? <form onSubmit={event => {
+      event.preventDefault()
+      const fields = Object.fromEntries(new FormData(event.currentTarget))
+      write({ url: url + '/details', data: { ...fields, dueDate: fields.dueDate || null } })
+    }}>
+      <label>Priorité<select name="priority" defaultValue={item.priority}>
+        {Object.entries(priorities).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+      </select></label>
+      <Field label="Échéance" type="date" name="dueDate" defaultValue={item.dueDate ?? ''} />
+      <label>Blocage<textarea name="blocker" maxLength={500} defaultValue={item.blocker} placeholder="Laisser vide pour lever le blocage" /></label>
+      <button disabled={busy}>Enregistrer les détails</button>
+    </form> : <p>Priorité {priorities[item.priority]} · {item.dueDate ? date(item.dueDate) : 'Sans échéance'} · {item.blocker || 'Aucun blocage'}</p>}
+    <h3>Sous-tâches</h3>
+    {item.subtasks.map(s => <div className="subtask" key={s.id}>
+      <label><input type="checkbox" checked={s.done} disabled={!edit || busy}
+        onChange={e => write({ url: url + '/subtasks/' + s.id, data: { done: e.target.checked } })} />{s.title}</label>
+      {edit && <button aria-label={'Supprimer ' + s.title} disabled={busy}
+        onClick={() => write({ url: url + '/subtasks/' + s.id, method: 'DELETE' })}>Supprimer</button>}
+    </div>)}
+    {edit && <form onSubmit={event => {
+      event.preventDefault()
+      const form = event.currentTarget
+      write({ url: url + '/subtasks', method: 'POST', data: Object.fromEntries(new FormData(form)) },
+        { onSuccess: () => form.reset() })
+    }}>
+      <Field name="title" label="Nouvelle sous-tâche" required maxLength={200} />
+      <button disabled={busy}>Ajouter la sous-tâche</button>
+    </form>}
+    {error && <p role="alert">{error}</p>}
+    <div className="kanban-actions"><button disabled={busy} onClick={dismiss}>Fermer</button></div>
+  </dialog>
+}
