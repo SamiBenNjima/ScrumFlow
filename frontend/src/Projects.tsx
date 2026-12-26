@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { project, getProjects, request } from './api'
@@ -103,6 +103,9 @@ function Editor({ item, teams, close }: { item?: Project; teams: Team[]; close: 
 }
 
 export function Projects() {
+  const section = useLocation().state?.section
+  const destination = ['summary', 'teams', 'stakeholders', 'artifacts', 'kanban', 'reporting', 'resources', 'finance', 'risks', 'deliverables']
+    .includes(section) ? section : 'summary'
   const cache = useQueryClient()
   const query = useQuery({ queryKey: projectKey, queryFn: ({ signal }) => getProjects(signal) })
   const teams = useQuery({ queryKey: [routes.teams], queryFn: ({ signal }) => request(routes.teams, z.array(team), signal) })
@@ -166,7 +169,7 @@ export function Projects() {
           }
         }
         return <article key={item.id} className="project-card">
-          <Link to={'/summary?project=' + item.id} aria-label={'Voir la synthèse de ' + item.name}>
+          <Link to={'/' + destination + '?project=' + item.id} aria-label={(destination === 'summary' ? 'Voir la synthèse de ' : 'Ouvrir ') + item.name}>
             <Cover item={item} />
             <div className="card-content">
               <h2>{item.name}</h2>

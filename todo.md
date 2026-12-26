@@ -3,7 +3,7 @@
 Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Cocher chaque point après validation.
 
 ## 1. Navigation et sélection
-- [ ] Depuis chaque domaine, « Changer de projet » ouvre Projets. La carte choisie ramène au domaine de départ. Supprimer le sélecteur redondant.
+- [x] Depuis chaque domaine, « Changer de projet » ouvre Projets. La carte choisie ramène au domaine de départ. Supprimer le sélecteur redondant.
 
 ## 2. Équipe
 - [ ] Ouvrir « Ajouter un membre » dans une fenêtre dédiée, avec validation, annulation et retour au tableau. Vérifier le rôle et le nom sur mobile.

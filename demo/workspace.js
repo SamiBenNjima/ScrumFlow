@@ -12,7 +12,7 @@ async page => {
   const project = 'Pilote mobilité'
   const select = async name => {
     await click('Changer de projet')
-    await page.getByRole('dialog').getByRole('button', { name }).click()
+    await page.locator('.project-card').filter({ hasText: name }).getByRole('link').click()
     await page.getByRole('heading', { name, level: 1 }).waitFor()
   }
   page.setDefaultTimeout(12000)

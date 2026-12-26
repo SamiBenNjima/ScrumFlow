@@ -9,13 +9,8 @@
 }
 .project-context h1 { margin: 0 0 .3rem; font-size: clamp(1.65rem, 3vw, 2.25rem); overflow-wrap: anywhere; }
 .project-context span { color: #526e8a; font-size: .93rem; }
-.project-context button { color: #245cce; background: #e1eaff; }
+.project-context a { color: #245cce; background: #e1eaff; font-weight: 600; }
 .section-heading { margin: 1.4rem 0 1rem; font-size: 1.35rem; }
-.picker { width: min(790px, 96%); }
-.picker input { width: 100%; margin-bottom: 1rem; }
-.picker .project-card { background: white; padding: 0; color: #19395e; }
-.picker .project-cover { width: 100%; }
-.picker strong { font-size: 1rem; padding: .85rem; }
 .project-summary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
