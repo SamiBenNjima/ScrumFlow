@@ -22,6 +22,10 @@ public class ProjectAccess {
         require("/api/v1/projects/{id}", id, token);
     }
 
+    public void requireSprint(UUID id, String token) {
+        require("/api/v1/sprints/{id}/selection", id, token);
+    }
+
     public void requireClosure(UUID id, String token) {
         require("/api/v1/sprints/{id}/closure", id, token);
     }

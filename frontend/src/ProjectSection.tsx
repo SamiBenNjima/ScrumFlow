@@ -6,7 +6,7 @@ import routes from '../../contracts/routes.json'
 import { auth } from './auth'
 import { getProjects, request } from './api'
 import { Backlog } from './Backlog'
-import { Reports } from './SprintViews'
+import { Reports } from './Reports'
 import { Kanban } from './Kanban'
 import { Resources, Budget, Risks } from './ProjectOperations'
 import { Deliverables } from './Deliverables'
@@ -68,7 +68,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'stakeholders' && <Stakeholders key={project.id} projectId={project.id} archived={project.archived} />}
       {section === 'artifacts' && <Backlog teamId={project.teamId} key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
       {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id} />}
-      {section === 'reporting' && <Reports key={project.id} projectId={project.id} />}
+      {section === 'reporting' && <Reports key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} />}
       {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
       {section === 'risks' && <Risks key={project.id} projectId={project.id} />}

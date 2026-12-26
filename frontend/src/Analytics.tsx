@@ -117,17 +117,24 @@ function Trend({ data }: { data: ReturnType<typeof months> }) {
   </>
 }
 
+export function csvCell(value: string) {
+  return '"' + (/^[\s]*[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
+}
+
 function exportReport(data: BudgetData, projectId: string) {
-  const cell = (value: string) => '"' + (/^[\s]*[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
   const money = (value: number) => value.toFixed(3).replace('.', ',')
   const lines = ['Budget initial (DT);Dépenses (DT);Solde (DT)',
     [data.initialAmount, data.spent, data.remaining].map(money).join(';'), '',
     'Date UTC;Catégorie;Montant (DT)',
-    ...data.expenses.map(row => [row.date, cell(row.category), money(row.amount)].join(';'))]
+    ...data.expenses.map(row => [row.date, csvCell(row.category), money(row.amount)].join(';'))]
+  downloadCsv('budget-' + projectId, lines)
+}
+
+export function downloadCsv(filename: string, lines: string[]) {
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'budget-' + projectId + '.csv'
+  link.download = filename + '.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

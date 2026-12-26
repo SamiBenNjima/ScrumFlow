@@ -8,7 +8,7 @@ async page => {
   const pages = [
     ['Synthèse', 'Prochains jalons'], ['Équipe', 'Disponibilité de l’équipe'],
     ['Parties prenantes', 'Académie Horizon · Client'], ['Backlog', 'Sprint actif'],
-    ['Kanban', 'Exporter les certificats'], ['Rapports', 'Aucun sprint clôturé.'],
+    ['Kanban', 'Exporter les certificats'], ['Rapports', 'Vélocité moyenne · 5,5 points'],
     ['Ressources', 'Salle Atlas'], ['Budget', 'Solde · 11 980 DT'],
     ['Risques', 'Accès aux données personnelles'], ['Livrables', 'Aucun livrable soumis.'],
   ]

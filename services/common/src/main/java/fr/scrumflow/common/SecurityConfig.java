@@ -53,6 +53,8 @@ public class SecurityConfig {
                     .hasAnyRole("DEV", "SM", "PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/sprints").hasAnyRole("SM", "PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/sprints/*/close").hasRole("SM")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/sprints/*/review", "/api/v1/sprints/*/actions/*").hasRole("SM")
+                .requestMatchers(HttpMethod.POST, "/api/v1/sprints/*/actions").hasRole("SM")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/tasks/*/status").hasRole("DEV")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/tasks/*/details", "/api/v1/tasks/*/subtasks/*").hasAnyRole("DEV", "SM")
                 .requestMatchers(HttpMethod.POST, "/api/v1/tasks/*/subtasks").hasAnyRole("DEV", "SM")

@@ -176,6 +176,11 @@ class BoardController {
             UPDATE boards SET frozen=true WHERE sprint_id=:id AND revision=COALESCE(:revision, revision)
             """).param("id", id).param("revision", revision).update();
         if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        db.sql("""
+            INSERT INTO sprint_progress (sprint_id, day, committed, delivered)
+            SELECT :id, CURRENT_DATE, sum(points), coalesce(sum(points) FILTER (WHERE status='TERMINE'),0)
+            FROM tasks WHERE sprint_id=:id ON CONFLICT DO NOTHING
+            """).param("id", id).update();
         return db.sql("""
             SELECT story_id, title, points, status FROM tasks WHERE sprint_id = :id ORDER BY points, id
             """).param("id", id).query(Task.class).list();
