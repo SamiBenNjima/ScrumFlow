@@ -49,6 +49,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     if (path.endsWith('/reservations')) throw new Error('Cette ressource est déjà réservée sur ce créneau.')
     if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé ou la tâche a changé.')
     if (path.includes('/close?revision=')) throw new Error('Le tableau a changé. Vérifiez le nouveau récapitulatif avant de confirmer.')
+    if (path.includes('/stakeholders') && write?.method === 'DELETE') throw new Error('Le projet est archivé.')
     if (path.includes('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
     if (path.includes('/risks/')) throw new Error('Le risque a changé, est clôturé ou contient des actions à terminer.')
     if (path.includes('/stories/')) throw new Error('Cette story est archivée, livrée ou engagée dans le sprint.')

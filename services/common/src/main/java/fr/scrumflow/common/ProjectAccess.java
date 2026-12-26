@@ -22,6 +22,20 @@ public class ProjectAccess {
         require("/api/v1/projects/{id}", id, token);
     }
 
+    private record ProjectState(boolean archived) {}
+
+    public void requireEditableProject(UUID id, String token) {
+        try {
+            var project = planning.get().uri("/api/v1/projects/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, token).retrieve().body(ProjectState.class);
+            if (project.archived()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
     public void requireSprint(UUID id, String token) {
         require("/api/v1/sprints/{id}/selection", id, token);
     }

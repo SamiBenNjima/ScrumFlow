@@ -165,7 +165,7 @@ function RiskCard({ item, members, path, manage }: { item: Risk; members: Member
     <div className="risk-toolbar">
       <h2>{item.description}</h2>
       <span className={severity(item.score)}>{severity(item.score)} · {item.score} / 25</span>
-      {manage && <button className="delete-risk" disabled={save.isPending} onClick={() => {
+      {manage && <button className="delete-action" disabled={save.isPending} onClick={() => {
         if (window.confirm('Supprimer définitivement le risque « ' + item.description + ' » ?\n'
           + 'Le plan de mitigation, la checklist et l’historique seront également supprimés.')) {
           save.mutate({ suffix: '?revision=' + item.revision, method: 'DELETE' })

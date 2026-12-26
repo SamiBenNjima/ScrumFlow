@@ -9,6 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import fr.scrumflow.common.ProjectAccess;
 import org.springframework.web.server.ResponseStatusException;
@@ -95,6 +96,21 @@ class StakeholderController {
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID projectId, @PathVariable UUID id,
+                @RequestHeader(HttpHeaders.AUTHORIZATION) String token) {
+        planning.requireEditableProject(projectId, token);
+        db.sql("SELECT id FROM stakeholders WHERE project_id=:project AND id=:id FOR UPDATE")
+            .param("project", projectId).param("id", id).query(UUID.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        db.sql("DELETE FROM exchanges WHERE stakeholder_id=:id").param("id", id).update();
+        db.sql("DELETE FROM expectations WHERE stakeholder_id=:id").param("id", id).update();
+        db.sql("DELETE FROM stakeholders WHERE project_id=:project AND id=:id")
+            .param("project", projectId).param("id", id).update();
     }
 
     @PatchMapping("/{id}/archive")

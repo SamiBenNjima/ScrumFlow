@@ -114,6 +114,13 @@
   }
   .notice b { color: var(--muted); background: var(--canvas); padding: 1px 6px; border-radius: 10px; }
   .notice b.has-alerts { color: white; background: #bb1b35; }
+  main button.delete-action {
+    margin: 0;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-weight: 650;
+  }
+  main button.delete-action:hover:not(:disabled) { background: #bb1b35; color: white; }
   header .role-menu { position: relative; padding: 0; margin: 0; border: 0; }
   header .role-menu:last-child { margin-left: auto; }
   header .notice + .role-menu { margin-left: 0; }

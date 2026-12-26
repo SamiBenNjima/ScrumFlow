@@ -124,22 +124,35 @@ function Profile({ item, path, projectId, manage }: { item: Contact; path: strin
   const cache = useQueryClient()
   const [open, setOpen] = useState(false)
   const url = path + '/' + item.id
-  const archive = useMutation({
-    mutationFn: () => request(url + '/archive', z.null(), undefined, { method: 'PATCH', data: { archived: !item.archived } }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
+  const change = useMutation({
+    mutationFn: (action: 'archive' | 'delete') => action === 'delete'
+      ? request(url, z.null(), undefined, { method: 'DELETE' })
+      : request(url + '/archive', z.null(), undefined, { method: 'PATCH', data: { archived: !item.archived } }),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: [path] })
+      cache.removeQueries({ queryKey: [url], type: 'inactive' })
+    },
   })
   return <article>
     <div className="contact-toolbar">
       <h2>{item.name} · {types[item.type]}</h2>
-      {manage && <button disabled={archive.isPending} onClick={() => archive.mutate()}>{item.archived ? 'Restaurer' : 'Archiver'}</button>}
+      {manage && <div className="contact-actions">
+        <button disabled={change.isPending} onClick={() => change.mutate('archive')}>{item.archived ? 'Restaurer' : 'Archiver'}</button>
+        <button className="delete-action" disabled={change.isPending} onClick={() => {
+          if (window.confirm('Supprimer définitivement « ' + item.name + ' » (' + item.email + ') ?\n'
+            + 'Les échanges et les attentes de cette partie prenante seront également supprimés.')) {
+            change.mutate('delete')
+          }
+        }}>Supprimer</button>
+      </div>}
     </div>
-    {archive.isError && <p role="alert">{archive.error.message}</p>}
+    {change.isError && <p role="alert">{change.error.message}</p>}
     <p><a href={'mailto:' + item.email}>{item.email}</a>{item.phone && <a href={'tel:' + item.phone}>{item.phone}</a>}</p>
     <p>Intérêt {levels[item.interest]} · Influence {levels[item.influence]}</p>
     <p className={item.nextContact && item.nextContact < today() ? 'late' : ''}>
       {item.nextContact ? 'Prochain contact · ' + date(item.nextContact) + (item.nextContact < today() ? ' · En retard' : '') : 'Aucun contact planifié'}
     </p>
-    {manage && !item.archived && <details><summary>Modifier les coordonnées</summary><ContactForm item={item} path={path} /></details>}
+    {manage && !item.archived && <details><summary>Modifier la partie prenante</summary><ContactForm item={item} path={path} /></details>}
     <details onToggle={e => setOpen(e.currentTarget.open)}>
       <summary>Échanges et attentes</summary>
       {open && <FollowUp url={url} projectId={projectId} manage={manage && !item.archived} />}
