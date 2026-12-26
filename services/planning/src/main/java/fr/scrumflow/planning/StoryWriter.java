@@ -53,6 +53,7 @@ class StoryWriter {
 
     Story create(UUID projectId, UUID id, Draft draft, String token, Jwt user) {
         validate(draft, lock(projectId), token);
+        checkCapacity(projectId, draft.points());
         int inserted = db.sql("""
             INSERT INTO stories (id, project_id, title, points, priority)
             SELECT :id, :project, :title, :points, COALESCE(MAX(priority),0)+1 FROM stories WHERE project_id=:project
@@ -62,6 +63,22 @@ class StoryWriter {
         if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
         TimelineController.record(db, projectId, "Story ajoutée · " + draft.title().strip(), user);
         return write(id, draft);
+    }
+
+    // Callers hold the project lock, serializing all changes to the open backlog.
+    void checkCapacity(UUID projectId, int additionalPoints) {
+        if (additionalPoints <= 0) return;
+        int capacity = db.sql("SELECT backlog_capacity FROM projects WHERE id=:project")
+            .param("project", projectId).query(Integer.class).single();
+        checkLimit(projectId, capacity, additionalPoints);
+    }
+
+    void checkLimit(UUID projectId, int capacity, int additionalPoints) {
+        long points = db.sql("""
+            SELECT COALESCE(SUM(points), 0) FROM backlog_items
+            WHERE project_id=:project AND NOT archived AND NOT delivered
+            """).param("project", projectId).query(Long.class).single() + additionalPoints;
+        if (points > capacity) throw new BacklogCapacityExceeded(points, capacity);
     }
 
     Story write(UUID id, Draft draft) {

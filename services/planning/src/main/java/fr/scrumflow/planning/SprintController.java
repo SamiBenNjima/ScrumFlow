@@ -29,10 +29,9 @@ class SprintController {
     @GetMapping("/stories")
     @Transactional(readOnly = true)
     Backlog backlog(@PathVariable UUID projectId) {
-        if (db.sql("SELECT id FROM projects WHERE id = :id").param("id", projectId)
-                .query(UUID.class).optional().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        int limit = db.sql("SELECT backlog_capacity FROM projects WHERE id=:id")
+            .param("id", projectId).query(Integer.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var items = db.sql("SELECT * FROM backlog_items WHERE project_id=:project ORDER BY priority")
             .param("project", projectId).query(Story.class).list();
         var stories = items.stream().filter(s -> !s.archived() && !s.delivered()).toList();
@@ -44,7 +43,23 @@ class SprintController {
             SELECT reason, author, changed_at FROM sprint_changes c JOIN sprints s ON s.id=c.sprint_id
             WHERE s.project_id=:project AND s.status='ACTIF' ORDER BY c.id DESC
             """).param("project", projectId).query(Change.class).list();
-        return new Backlog(stories, activeSprint(projectId), closed, items, changes);
+        return new Backlog(stories, activeSprint(projectId), closed, items, changes, limit);
+    }
+
+    record BacklogLimit(Integer capacity) {}
+
+    @PatchMapping("/backlog/capacity")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeBacklogLimit(@PathVariable UUID projectId, @RequestBody BacklogLimit limit,
+                            @AuthenticationPrincipal Jwt user) {
+        writer.lock(projectId);
+        Integer capacity = limit.capacity();
+        if (capacity == null || capacity < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        writer.checkLimit(projectId, capacity, 0);
+        db.sql("UPDATE projects SET backlog_capacity=:capacity WHERE id=:project")
+            .param("capacity", capacity).param("project", projectId).update();
+        TimelineController.record(db, projectId, "Capacité du backlog · " + capacity + " points", user);
     }
 
     private Sprint activeSprint(UUID projectId) {
@@ -221,5 +236,5 @@ class SprintController {
     record Sprint(Details details, List<Story> stories) {}
     record Change(String reason, String author, java.time.OffsetDateTime changedAt) {}
     record Backlog(List<Story> stories, Sprint activeSprint, List<Details> closedSprints, List<Story> items,
-                   List<Change> changes) {}
+                   List<Change> changes, int backlogCapacity) {}
 }

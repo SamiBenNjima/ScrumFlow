@@ -26,6 +26,7 @@ export const sprint = z.object({
   stories: z.array(story),
 })
 const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullable(), closedSprints: z.array(details),
+  backlogCapacity: z.number().int().positive(),
   items: z.array(story), changes: z.array(z.object({ reason: z.string(), author: z.string(), changedAt: z.string() })),
 })
 export type Sprint = z.infer<typeof sprint>
@@ -56,16 +57,19 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
   const [editing, setEditing] = useState(false)
   if (query.isPending || team.isPending) return <p>Chargement…</p>
   if (query.isError || team.isError) return <p role="alert">Impossible de charger le backlog ou l’équipe.</p>
-  const { stories, activeSprint, items, changes } = query.data
+  const { stories, activeSprint, items, changes, backlogCapacity } = query.data
   const canPlan = active && (auth.hasRealmRole('SM') || auth.hasRealmRole('PO'))
   const canEdit = active && auth.hasRealmRole('PO')
+  const canEstimate = active && auth.hasRealmRole('SM')
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
   return <section className="backlog">
     <div className="backlog-top">
-    {stories.length > 0 && <Distribution points title="Répartition des points" unit=" pts" entries={[
+    <Distribution points title="Répartition des points" unit=" pts" entries={[
       { label: 'Sprint actif', value: total(activeSprint?.stories ?? []) },
       { label: 'Disponibles', value: total(available) },
-    ]} />}
+    ]}>
+      <BacklogLimit path={path} capacity={backlogCapacity} used={total(stories)} editable={canEstimate} />
+    </Distribution>
     {activeSprint && <article className="planning-panel">
       <small>Planification</small>
       <span className="status">Sprint actif</span>
@@ -84,16 +88,51 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
     {canPlan && stories.length > 0 && (!activeSprint || editing) &&
       <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId}
         current={activeSprint} team={team.data} close={() => setEditing(false)} />}
-    <Directory path={path} projectId={projectId} items={items} current={activeSprint} team={team.data} edit={canEdit} />
+    <Directory path={path} projectId={projectId} items={items} current={activeSprint} team={team.data}
+      edit={canEdit} estimate={canEstimate} />
   </section>
+}
+
+function BacklogLimit({ path, capacity, used, editable }: {
+  path: string; capacity: number; used: number; editable: boolean
+}) {
+  const cache = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const save = useMutation({
+    mutationFn: (value: number) => request(path + '/capacity', z.null(), undefined,
+      { method: 'PATCH', data: { capacity: value } }),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: [path] })
+      setEditing(false)
+    },
+  })
+  return <div className="backlog-limit">
+    <h3>Capacité du backlog</h3>
+    <p>{used} / {capacity} points · {capacity - used} points restants</p>
+    <progress aria-label="Capacité du backlog" value={used} max={capacity} />
+    {editable && !editing && <button onClick={() => { save.reset(); setEditing(true) }}>Modifier la capacité du backlog</button>}
+    {editing && <form onSubmit={event => {
+      event.preventDefault()
+      save.mutate(Number(new FormData(event.currentTarget).get('capacity')))
+    }}>
+      <Field label="Limite du backlog en points" name="capacity" type="number" required step={1}
+        min={Math.max(1, used)} max={2147483647} defaultValue={capacity} disabled={save.isPending} />
+      <small>Minimum {Math.max(1, used)} points. Les stories du sprint actif sont incluses.</small>
+      <div className="sprint-actions">
+        <button type="button" disabled={save.isPending} onClick={() => setEditing(false)}>Annuler</button>
+        <button type="submit" disabled={save.isPending}>Enregistrer la capacité</button>
+      </div>
+      {save.isError && <p role="alert">{save.error.message}</p>}
+    </form>}
+  </div>
 }
 
 const priorities = { HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' }
 type Team = z.infer<typeof roster>
-type Write = { id?: string; data: object }
+type Write = { id?: string; data: object; estimate?: boolean }
 
-function Directory({ items, current, team, edit, path, projectId }: {
-  items: Story[]; current: Sprint | null; team: Team; edit: boolean; path: string; projectId: string
+function Directory({ items, current, team, edit, estimate, path, projectId }: {
+  items: Story[]; current: Sprint | null; team: Team; edit: boolean; estimate: boolean; path: string; projectId: string
 }) {
   const [search, setSearch] = useState('')
   const [priority, setPriority] = useState('')
@@ -101,7 +140,7 @@ function Directory({ items, current, team, edit, path, projectId }: {
   const [owner, setOwner] = useState('')
   const cache = useQueryClient()
   const save = useMutation({
-    mutationFn: ({ id, data }: Write) => request('/projects/' + projectId + '/stories' + (id ? '/' + id : ''),
+    mutationFn: ({ id, data, estimate }: Write) => request('/projects/' + projectId + '/stories' + (id ? '/' + id : '') + (estimate ? '/estimate' : ''),
       story, undefined, { method: id ? 'PATCH' : 'POST', data }),
     onSuccess: async () => {
       await Promise.all([cache.invalidateQueries({ queryKey: [path] }), cache.invalidateQueries({ queryKey: [routes.planning] })])
@@ -137,7 +176,7 @@ function Directory({ items, current, team, edit, path, projectId }: {
       </select>
       <button onClick={() => { setSearch(''); setPriority(''); setOwner(''); setState('open') }}>Réinitialiser</button>
     </div>
-    {save.isError && <p role="alert">{save.error.message}</p>}
+    {save.isError && !save.variables?.estimate && <p role="alert">{save.error.message}</p>}
     {filtered && edit && <p>Pour réordonner, affichez toutes les stories ouvertes sans filtre.</p>}
     {!visible.length && <p>Aucune story dans cette vue.</p>}
     <div className="story-columns"><span>Story</span><span>Statut</span><span>Priorité</span><span>Responsable</span><span>Points</span>
@@ -162,6 +201,17 @@ function Directory({ items, current, team, edit, path, projectId }: {
           <summary><img src="/scrumflow/story.svg" alt="" /><span>{item.title}<small>{item.epic || 'Sans epic'}</small></span></summary>
           <p>{item.description || 'Description à préciser'}</p>
           <h3>Critères d’acceptation</h3><p>{item.criteria || 'À préciser'}</p>
+          {estimate && !committed && !item.archived && !item.delivered && <form className="story-estimate"
+            onChange={() => save.reset()} onSubmit={event => {
+              event.preventDefault()
+              const points = Number(new FormData(event.currentTarget).get('points'))
+              save.mutate({ id: item.id, estimate: true, data: { points } })
+            }}>
+            <Field key={item.points} name="points" label="Estimation en points" type="number"
+              required min={1} max={100} defaultValue={item.points} disabled={save.isPending} />
+            <button type="submit" disabled={save.isPending}>Enregistrer l’estimation</button>
+            {save.variables?.estimate && save.variables.id === item.id && save.isError && <p role="alert">{save.error.message}</p>}
+          </form>}
           {edit && !item.delivered && !item.archived && <details><summary>Modifier la story</summary>
             {committed && <p>Le titre et l’estimation sont fixés pour le sprint actif.</p>}
             <StoryForm team={team} item={item} committed={committed} submit={draft => change({ draft })} busy={save.isPending} />

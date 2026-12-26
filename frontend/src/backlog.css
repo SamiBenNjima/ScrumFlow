@@ -2,6 +2,14 @@
 .backlog-top article { min-width: 0; }
 .backlog-top article > p { margin-top: .5rem; }
 .backlog-top details { margin-bottom: 0; }
+.backlog-limit { border-top: 1px solid var(--edge); margin-top: 1rem; padding-top: .8rem; }
+.backlog-limit h3 { font-size: 1rem; margin: 0; }
+.backlog-limit progress { display: block; width: 100%; height: .65rem; margin: .65rem 0; accent-color: var(--accent); }
+.backlog-limit form { gap: .65rem; }
+.backlog-limit small { margin: 0; }
+.backlog .story-estimate { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem; }
+.story-estimate .field { flex: 0 1 12rem; }
+.story-estimate p { flex-basis: 100%; }
 .backlog summary { cursor: pointer; color: #245cce; font-weight: 600; }
 .backlog form { max-width: 100%; }
 .backlog textarea { font: inherit; border-radius: 6px; min-height: 5rem; resize: vertical; padding: .6rem; }

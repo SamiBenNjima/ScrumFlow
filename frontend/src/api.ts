@@ -52,8 +52,11 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     if (path.includes('/stakeholders') && write?.method === 'DELETE') throw new Error('Le projet est archivé.')
     if (path.includes('/stakeholders')) throw new Error('Cette adresse e-mail existe déjà pour ce projet.')
     if (path.includes('/risks/')) throw new Error('Le risque a changé, est clôturé ou contient des actions à terminer.')
-    if (path.includes('/stories/')) throw new Error('Cette story est archivée, livrée ou engagée dans le sprint.')
     const error = await response.json()
+    if (error.code === 'BACKLOG_CAPACITY_EXCEEDED') {
+      throw new Error(`Capacité du backlog dépassée. ${error.points} points pour une limite de ${error.capacity}.`)
+    }
+    if (path.includes('/stories/')) throw new Error('Cette story est archivée, livrée ou engagée dans le sprint.')
     if (error.code === 'CAPACITY_EXCEEDED') {
       throw new Error(`Sprint refusé. ${error.points} points sélectionnés pour une capacité de ${error.capacity}.`)
     }

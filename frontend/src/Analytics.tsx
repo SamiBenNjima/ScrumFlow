@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { BudgetData } from './ProjectOperations'
 import './analytics.css'
 
@@ -46,7 +46,8 @@ export function Ring({ entries, unit = '', compact = false }: {
   </span>
 }
 
-export function Distribution({ title, entries, unit = '', points = false }: {
+export function Distribution({ title, entries, unit = '', points = false, children }: {
+  children?: ReactNode
   points?: boolean
   title: string; entries: { label: string; value: number }[]; unit?: string
 }) {
@@ -60,6 +61,7 @@ export function Distribution({ title, entries, unit = '', points = false }: {
         <i style={{ background: palette[index] }} />{entry.label} <b>{entry.value}{unit}</b>
       </span>)}</div>
     </> : <Ring entries={entries} unit={unit} />}
+    {children}
   </article>
 }
 
