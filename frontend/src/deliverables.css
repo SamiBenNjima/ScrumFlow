@@ -1,0 +1,27 @@
+.delivery-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1rem 0; }
+.delivery-toolbar h2 { margin-right: auto; }
+.delivery-toolbar button { margin: 0; background: #eaf1fc; color: #245cce; }
+.delivery-toolbar button[aria-pressed=true] { background: #245cce; color: white; }
+.delivery-toolbar input { flex: 1 1 12rem; }
+.deliverables summary { font-weight: 600; color: #245cce; cursor: pointer; }
+.deliverables form { max-width: 100%; }
+.deliverables input, .deliverables select { min-width: 0; max-width: 100%; }
+.delivery-status { background: #dcf7e8; color: #0c6247; border-radius: 1rem; padding: .25rem .75rem; font-size: .9rem; }
+.delivery-status.EN_ATTENTE { background: #ffedc5; color: #7d510a; }
+.delivery-status.REJETE { background: #ffe1df; color: #9d2525; }
+.delivery-timeline { list-style: none; margin: 1rem 0; padding-left: .35rem; font-size: .92rem; color: #49617d; }
+.delivery-timeline li { border-left: 2px solid #c3d6f7; padding: .35rem 0 .35rem 1rem; position: relative; }
+.delivery-timeline li::before { content: ''; position: absolute; top: .85rem; left: -.4rem; width: .65rem; height: .65rem; border-radius: 50%; background: #306dec; }
+.deliverables dialog { width: min(780px, 94%); overflow-wrap: anywhere; }
+.delivery-preview img, .delivery-preview iframe { width: 100%; max-height: 65vh; object-fit: contain; border: none; }
+.delivery-preview iframe { height: 60vh; }
+.delivery-preview pre { white-space: pre-wrap; max-height: 55vh; overflow: auto; }
+.delivery-preview a { display: inline-block; color: #245cce; }
+.comparison-dialog table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 1rem; }
+.comparison-dialog th, .comparison-dialog td { text-align: left; padding: .6rem; vertical-align: top; border-bottom: 1px solid #e1e9f4; }
+.comparison-dialog th:first-child { width: 24%; }
+.comparison-dialog .changed td { background: #edf4ff; }
+@media (max-width: 550px) {
+  .comparison-dialog table { font-size: .8rem; }
+  .comparison-dialog th, .comparison-dialog td { padding: .3rem; }
+}

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/v1/projects/{projectId}")
+@RequestMapping("/api/v1")
 class TimelineController {
     private final JdbcClient db;
 
@@ -21,7 +21,7 @@ class TimelineController {
         this.db = db;
     }
 
-    @GetMapping("/timeline")
+    @GetMapping("/projects/{projectId}/timeline")
     Timeline timeline(@PathVariable UUID projectId) {
         var upcoming = db.sql("""
             SELECT id, title, due_date FROM milestones
@@ -34,7 +34,7 @@ class TimelineController {
         return new Timeline(upcoming, activity);
     }
 
-    @PostMapping("/milestones")
+    @PostMapping("/projects/{projectId}/milestones")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     Milestone add(@PathVariable UUID projectId, @RequestBody Draft input, @AuthenticationPrincipal Jwt user) {
@@ -51,7 +51,7 @@ class TimelineController {
         return milestone;
     }
 
-    @PatchMapping("/milestones/{id}")
+    @PatchMapping("/projects/{projectId}/milestones/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void complete(@PathVariable UUID projectId, @PathVariable UUID id, @AuthenticationPrincipal Jwt user) {
@@ -61,6 +61,35 @@ class TimelineController {
             RETURNING title
             """).param("project", projectId).param("id", id).query(String.class).optional()
             .ifPresent(title -> record(db, projectId, "Jalon atteint · " + title, user));
+    }
+
+    record Release(UUID deliveryId, UUID milestoneId, String version) {}
+    record Publication(UUID projectId, UUID milestoneId, String milestoneTitle, OffsetDateTime publishedAt, String author) {}
+
+    @PostMapping("/internal/projects/{projectId}/publication")
+    @Transactional
+    Publication publish(@PathVariable UUID projectId, @RequestBody Release release, @AuthenticationPrincipal Jwt user) {
+        requireActive(projectId);
+        var previous = db.sql("SELECT * FROM publication_events WHERE delivery_id=:id")
+            .param("id", release.deliveryId()).query(Publication.class).optional();
+        if (previous.isPresent()) {
+            if (!previous.get().projectId().equals(projectId)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            return previous.get();
+        }
+        String title = null;
+        if (release.milestoneId() != null) {
+            title = db.sql("""
+                UPDATE milestones SET completed=true WHERE id=:id AND project_id=:project AND NOT completed RETURNING title
+                """).param("id", release.milestoneId()).param("project", projectId).query(String.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+        }
+        record(db, projectId, "Version publiée · " + release.version() + (title == null ? "" : " · Jalon atteint · " + title), user);
+        return db.sql("""
+            INSERT INTO publication_events (delivery_id,project_id,milestone_id,milestone_title,author)
+            VALUES (:delivery,:project,:milestone,:title,:author) RETURNING *
+            """).param("delivery", release.deliveryId()).param("project", projectId)
+            .param("milestone", release.milestoneId()).param("title", title)
+            .param("author", user.getClaimAsString("preferred_username")).query(Publication.class).single();
     }
 
     private void requireActive(UUID id) {

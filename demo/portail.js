@@ -10,7 +10,7 @@ async page => {
     ['Parties prenantes', 'Académie Horizon · Client'], ['Backlog', 'Sprint actif'],
     ['Kanban', 'Exporter les certificats'], ['Rapports', 'Vélocité moyenne · 5,5 points'],
     ['Ressources', 'Salle Atlas'], ['Budget', 'Solde · 11 980 DT'],
-    ['Risques', 'Accès aux données personnelles'], ['Livrables', 'Aucun livrable soumis.'],
+    ['Risques', 'Accès aux données personnelles'], ['Livrables', /^File de validation \(\d+\)$/],
   ]
   for (const [name, expected] of pages) {
     await page.getByRole('link', { name, exact: true }).click()

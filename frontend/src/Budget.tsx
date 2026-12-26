@@ -7,6 +7,7 @@ import { auth } from './auth'
 import { Field } from './Field'
 import { budget, expense, CreateBudget, type BudgetData } from './ProjectOperations'
 import { amount, BudgetRing, csvCell, downloadCsv, months, Trend } from './Analytics'
+import { attachment as receipt, encodeFile, fileBlob } from './attachments'
 import './budget.css'
 
 type Expense = z.infer<typeof expense>
@@ -16,7 +17,6 @@ const date = (iso: string) => iso.split('-').reverse().join('/')
 const sum = (rows: Expense[]) => rows.reduce((total, row) => total + Math.round(row.amount * 1000), 0) / 1000
 const invoiceStatus = (row: Expense) => row.cancelled ? 'Annulée' : row.paid ? 'Payée' : row.invoice ? 'Facturée' : 'Sans facture'
 const money = (value: number) => value.toFixed(3).replace('.', ',')
-const receipt = z.object({ filename: z.string(), contentType: z.string(), contents: z.string() })
 const revision = expense.pick({ category: true, date: true, amount: true, invoice: true, paid: true, filename: true, author: true, version: true })
   .extend({ reason: z.string(), changedAt: z.string() })
 
@@ -210,10 +210,7 @@ function ExpenseEditor({ item, path, busy, error, close, submit }: {
       if (file.size > 2 * 1024 * 1024) { setProblem('Justificatif limité à 2 Mo.'); return }
       setUploading(true)
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        let contents = ''
-        for (let i = 0; i < bytes.length; i += 8192) contents += String.fromCharCode(...bytes.subarray(i, i + 8192))
-        proof = { filename: file.name, contentType: file.type, contents: btoa(contents) }
+        proof = await encodeFile(file)
       } catch {
         setProblem('Lecture du justificatif impossible.')
         return
@@ -250,9 +247,8 @@ function ReceiptDownload({ url, filename }: { url: string; filename: string }) {
   const download = useMutation({
     mutationFn: () => request(url + '/receipt', receipt),
     onSuccess: proof => {
-      const bytes = Uint8Array.from(atob(proof.contents), c => c.charCodeAt(0))
       const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([bytes], { type: proof.contentType }))
+      link.href = URL.createObjectURL(fileBlob(proof))
       link.download = proof.filename
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)

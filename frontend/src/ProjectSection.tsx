@@ -74,7 +74,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'resources' && <Resources key={project.id} projectId={project.id} archived={project.archived} />}
       {section === 'finance' && <Budget key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}
       {section === 'risks' && <Risks key={project.id} projectId={project.id} teamId={project.teamId} archived={project.archived} />}
-      {section === 'deliverables' && <Deliverables key={project.id} projectId={project.id} />}
+      {section === 'deliverables' && <Deliverables key={project.id} projectId={project.id} archived={project.archived} />}
       {section === 'summary' && <ProjectSummary key={project.id} projectId={project.id}
         active={project.status === 'ACTIF' && !project.archived} />}
     </>}

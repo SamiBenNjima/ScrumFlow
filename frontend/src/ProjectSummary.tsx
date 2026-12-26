@@ -12,12 +12,9 @@ import { deliveries } from './Deliverables'
 import { board, report } from './SprintViews'
 import { amount, BudgetRing } from './Analytics'
 import routes from '../../contracts/routes.json'
+import { timeline } from './timeline'
 import './summary.css'
 
-const timeline = z.object({
-  milestones: z.array(z.object({ id: z.uuid(), title: z.string(), dueDate: z.iso.date() })),
-  activity: z.array(z.object({ id: z.number(), label: z.string(), author: z.string(), occurredAt: z.string() })),
-})
 const date = (day: string) => new Date(day).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
 const dateTime = (instant: string) => new Date(instant).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 const today = () => new Date().toLocaleDateString('sv-SE')
@@ -82,7 +79,7 @@ export function ProjectSummary({ projectId, active }: { projectId: string; activ
       {items.isPending && <p>Chargement…</p>}
       {items.data?.length === 0 && <p>Aucun livrable.</p>}
       {[...pending, ...(items.data?.filter(d => d.status !== 'EN_ATTENTE') ?? [])].slice(0, 3).map(d =>
-        <p key={d.id}>Version {d.version} · {d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
+        <p key={d.id}>Version {d.version} · {d.publishedAt ? 'Publiée' : d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
       <Link to={href('deliverables')}>Voir les livrables</Link>
     </article>
     <Timeline projectId={projectId} active={active} />

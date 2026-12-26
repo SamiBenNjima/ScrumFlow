@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 11. Livrables
-- Chronologie des soumissions, décisions, dates et auteurs.
-- Fichiers ou liens, aperçu et téléchargement.
-- File de validation, filtres et comparaison des versions.
-- Nouvelle soumission liée au rejet, publication et jalons.
-
 ## 12. Mon compte
 - Profil avec avatar, coordonnées, rôle et projets accessibles.
 - Langue, fuseau horaire, notifications et thème.
