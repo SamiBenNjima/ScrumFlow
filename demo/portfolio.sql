@@ -132,11 +132,20 @@ INSERT INTO expenses (id,project_id,category,amount) VALUES
 ('00000915-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Formation',770)
 ON CONFLICT DO NOTHING;
 \connect resources
-INSERT INTO rooms  VALUES
+INSERT INTO rooms (id,name) VALUES
 ('00000510-0000-4000-8000-000000000001','Salle Atlas'),
 ('00000511-0000-4000-8000-000000000001','Salle Jasmin'),
 ('00000512-0000-4000-8000-000000000001','Salle Oasis')
 ON CONFLICT DO NOTHING;
+UPDATE rooms SET location='Bâtiment A · 1er étage', capacity=24,
+    equipment='Vidéoprojecteur, tableau blanc, Wi-Fi', photo='/rooms/atlas.jpg'
+WHERE id='00000510-0000-4000-8000-000000000001' AND capacity IS NULL;
+UPDATE rooms SET location='Bâtiment A · Rez-de-chaussée', capacity=8,
+    equipment='Écran, visioconférence, Wi-Fi', photo='/rooms/jasmin.jpg'
+WHERE id='00000511-0000-4000-8000-000000000001' AND capacity IS NULL;
+UPDATE rooms SET location='Bâtiment B · 2e étage', capacity=16,
+    equipment='16 postes, écran, réseau filaire', photo='/rooms/oasis.jpg'
+WHERE id='00000512-0000-4000-8000-000000000001' AND capacity IS NULL;
 INSERT INTO reservations  VALUES
 ('00001010-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','00000510-0000-4000-8000-000000000001',current_date + interval '1 day 9 hours',current_date + interval '1 day 11 hours'),
 ('00001011-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','00000511-0000-4000-8000-000000000001',current_date + interval '1 day 9 hours',current_date + interval '1 day 11 hours'),

@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 8. Ressources
-- Calendrier jour/semaine avec créneaux libres et occupés.
-- Masquer les détails des réservations des autres projets.
-- Fiches avec photo, localisation, capacité, équipement et disponibilité.
-- Déplacer les réservations, filtrer les prochaines et gérer l’inventaire.
-
 ## 9. Budget
 - Filtres communs aux graphiques, à l’historique et à l’export.
 - Comparaison prévu/réel par poste, prévisions et alertes.

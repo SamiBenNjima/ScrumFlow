@@ -24,7 +24,7 @@ export function Cover({ item }: { item: Project }) {
   </div>
 }
 
-async function compress(file: File) {
+export async function compress(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
     throw new Error('Choisissez une image JPG, PNG ou WebP de 8 Mo maximum.')
   }

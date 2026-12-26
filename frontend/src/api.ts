@@ -41,6 +41,8 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
     if (path.endsWith('/budget')) throw new Error('Un budget existe déjà.')
     if (path.endsWith('/reject')) throw new Error('Ce livrable a déjà été traité.')
     if (path.endsWith('/deliverables')) throw new Error('Cette version existe déjà pour ce projet.')
+    if (path.startsWith('/rooms')) throw new Error('Ce nom de salle est déjà utilisé ou la salle a des réservations.')
+    if (path.includes('/reservations/')) throw new Error('Cette salle est indisponible sur le créneau demandé.')
     if (path.endsWith('/reservations')) throw new Error('Cette salle est déjà réservée sur ce créneau.')
     if (path.startsWith('/tasks/')) throw new Error('Le tableau est figé ou la tâche a changé.')
     if (path.includes('/close?revision=')) throw new Error('Le tableau a changé. Vérifiez le nouveau récapitulatif avant de confirmer.')

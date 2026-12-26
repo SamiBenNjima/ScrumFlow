@@ -5,12 +5,9 @@ import routes from '../../contracts/routes.json'
 import { auth } from './auth'
 import { request, NotFound } from './api'
 import { Field } from './Field'
-import { FinanceReport, amount, Bars, RiskMatrix } from './Analytics'
+import { FinanceReport, amount, RiskMatrix } from './Analytics'
 
 type Props = { projectId: string }
-const room = z.object({ id: z.uuid(), name: z.string() })
-const reservation = z.object({ id: z.uuid(), roomId: z.uuid(), startsAt: z.string(), endsAt: z.string() })
-const schedule = z.object({ rooms: z.array(room), reservations: z.array(reservation) })
 const expense = z.object({ id: z.uuid(), category: z.string(), amount: z.number(), date: z.iso.date() })
 export const budget = z.object({
   currency: z.literal('TND'), initialAmount: z.number(), spent: z.number(),
@@ -54,53 +51,6 @@ export function Form({ operation, button, children }: {
     {save.isSuccess && <span role="status">Enregistrement confirmé.</span>}
     {save.isError && <span role="alert">{save.error.message}</span>}
   </form>
-}
-
-const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-
-export function Resources({ projectId }: Props) {
-  const path = routes.resources.replace('{id}', projectId)
-  const operation = useOperation(path, schedule, reservation)
-  const cache = useQueryClient()
-  const cancel = useMutation({
-    mutationFn: (id: string) => request(path + '/' + id, z.null(), undefined, { method: 'DELETE' }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: [path] }),
-  })
-  const { query } = operation
-  if (query.isPending) return <p>Chargement…</p>
-  if (query.isError) return <p role="alert">Impossible de charger les réservations.</p>
-  const { rooms, reservations } = query.data
-  return <>
-    {reservations.length > 0 && <article>
-      <h2>Heures réservées par salle</h2>
-      <Bars format={value => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' h'}
-        entries={rooms.map(room => ({
-          label: room.name,
-          value: reservations.filter(r => r.roomId === room.id)
-            .reduce((sum, r) => sum + (Date.parse(r.endsAt) - Date.parse(r.startsAt)) / 3600000, 0),
-        }))} />
-    </article>}
-    <article>
-      <h2>Réserver une salle</h2>
-      {rooms.length ? <Form operation={operation} button="Réserver">
-        <label>Salle <select name="roomId" required>
-          {rooms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></label>
-        <Field type="datetime-local" name="startsAt" label="Début" required />
-        <Field type="datetime-local" name="endsAt" label="Fin" required />
-      </Form> : <p>Aucune salle enregistrée.</p>}
-    </article>
-    <h2>Réservations du projet</h2>
-    {cancel.isError && <p role="alert">{cancel.error.message}</p>}
-    {!reservations.length && <p>Aucune réservation.</p>}
-    {reservations.map(item => <article key={item.id}>
-      <h2>{rooms.find(room => room.id === item.roomId)?.name}</h2>
-      <p>Du {dateTime(item.startsAt)} au {dateTime(item.endsAt)}</p>
-      {auth.hasRealmRole('SM') && <button disabled={cancel.isPending} onClick={() => {
-        if (window.confirm('Annuler cette réservation ?')) cancel.mutate(item.id)
-      }}>Annuler la réservation</button>}
-    </article>)}
-  </>
 }
 
 export function Budget({ projectId }: Props) {

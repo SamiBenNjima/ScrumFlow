@@ -1,0 +1,35 @@
+.resource-toolbar, .slot-key { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .8rem 0; }
+.resource-toolbar h2 { margin-right: auto; }
+.resource-toolbar button { margin: 0; background: #eaf1fc; color: #245cce; padding: .5rem .7rem; }
+.resource-toolbar button[aria-pressed=true] { background: #245cce; color: white; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 1rem; }
+.room-grid article { padding: 0; overflow: hidden; }
+.room-grid .chosen { outline: 2px solid #306dec; }
+.room-grid img { width: 100%; aspect-ratio: 2.05; object-fit: cover; display: block; }
+.room-info { padding: 1rem; }
+.room-info p { font-size: .9rem; margin: .45rem 0; }
+.room-info span { font-size: .82rem; border-radius: 1rem; padding: .2rem .6rem; display: inline-block; }
+.resources .free { color: #08624a; background: #d5f5ea; }
+.resources .own { color: #154ba8; background: #d6e5ff; }
+.resources .occupied { color: #596677; background: #e6ebf2; }
+.slot-key { color: #475c77; font-size: .9rem; }
+.slot-key span::before { content: ''; display: inline-block; border-radius: .25rem; width: .8rem; height: .8rem; margin-right: .4rem; background: #b2e8d9; }
+.slot-key span:nth-child(2)::before { background: #97baf9; }
+.slot-key span:nth-child(3)::before { background: #c6cedb; }
+.calendar-day { margin-top: .8rem; }
+.calendar-day small { color: #405879; margin: .3rem 0; }
+.hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: .2rem; margin-top: .35rem; }
+.hours button { font-size: .78rem; padding: .7rem 0; margin: 0; border-radius: 4px; }
+.hours button:disabled { opacity: 1; cursor: default; }
+.hours button:not(:disabled):hover { outline: 2px solid #17866d; }
+.resources input, .resources select { min-width: 0; max-width: 100%; }
+.resources .booking { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); align-items: end; }
+.resources .booking button { margin: 0; }
+.resources .reservation { padding: 1.1rem; }
+.resources .reservation p { margin: .4rem 0; }
+@media (max-width: 1000px) { .hours { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+@media (max-width: 550px) {
+  .resources article { padding: 1rem; }
+  .room-grid article { padding: 0; }
+  .hours { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
