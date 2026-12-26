@@ -13,8 +13,8 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Parties prenantes, Risques et Budget. Harmoniser la remise à zéro existante et vérifier le retour à la liste complète.
 
 ## 4. Graphiques
-- [ ] Backlog et Kanban. Remplacer les barres de répartition et d’avancement par des anneaux avec valeurs et légende, y compris à zéro.
-- [ ] Rapports. Comparer les points engagés, livrés et reportés par sprint avec des anneaux. Conserver les courbes quotidiennes.
+- [x] Backlog et Kanban. Remplacer les barres de répartition et d’avancement par des anneaux avec valeurs et légende, y compris à zéro.
+- [x] Rapports. Comparer les points engagés, livrés et reportés par sprint avec des anneaux. Conserver les courbes quotidiennes.
 
 ## 5. Facture
 - [ ] Budget. Corriger « Imprimer la facture », vérifier le PDF avec référence, projet, date, montant et état. Préserver le téléchargement du justificatif.

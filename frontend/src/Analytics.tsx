@@ -22,21 +22,36 @@ export function BudgetRing({ data, legend = true }: { data: BudgetData; legend?:
   </div>
 }
 
+const palette = ['#306dec', '#009b85', '#e68f39', '#8462d4']
+
+export function Ring({ entries, unit = '', compact = false }: {
+  entries: { label: string; value: number; color?: string }[]; unit?: string; compact?: boolean
+}) {
+  const total = entries.reduce((sum, item) => sum + item.value, 0)
+  let offset = 0
+  const stops = entries.map((item, index) => {
+    const start = offset
+    offset += total ? item.value / total * 100 : 0
+    return (item.color ?? palette[index]) + ' ' + start + '% ' + offset + '%'
+  })
+  return <span className={'ring-chart' + (compact ? ' compact' : '')}>
+    <span className="ring-dial" style={{ background: total ? 'conic-gradient(' + stops.join(',') + ')' : '#e4ebf6' }}>
+      <b>{total}{unit}</b>
+    </span>
+    <span className="ring-entries">
+      {entries.map((item, index) => <span key={item.label}>
+        <i style={{ background: item.color ?? palette[index] }} />{item.label} <b>{item.value}{unit}</b>
+      </span>)}
+    </span>
+  </span>
+}
+
 export function Distribution({ title, entries, unit = '' }: {
   title: string; entries: { label: string; value: number }[]; unit?: string
 }) {
-  const total = entries.reduce((sum, row) => sum + row.value, 0)
   return <article className="distribution">
     <h2>{title}</h2>
-    <div className="segments" aria-hidden="true">
-      {entries.map(row => <span key={row.label} style={{ flexGrow: row.value }} />)}
-    </div>
-    <div className="segment-labels">
-      {entries.map(row => <span key={row.label}>
-        {row.label} <b>{row.value}{unit}</b>
-      </span>)}
-    </div>
-    {!total && <p>Aucune donnée pour le moment.</p>}
+    <Ring entries={entries} unit={unit} />
   </article>
 }
 

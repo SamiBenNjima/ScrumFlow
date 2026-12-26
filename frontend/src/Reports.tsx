@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
-import { csvCell, downloadCsv } from './Analytics'
+import { Ring, csvCell, downloadCsv } from './Analytics'
 import { auth } from './auth'
 import { request } from './api'
 import { useBacklog, type Sprint } from './Backlog'
@@ -55,19 +55,17 @@ export function Reports({ projectId, projectName, archived }: { projectId: strin
   if (!results.length) return <p>Aucun sprint. <Link to={'/artifacts?project=' + projectId}>Planifier un sprint</Link></p>
   const sprint = results.find(s => s.id === selected) ?? results[0]
   const velocity = results.filter(s => !s.active).reduce((total, s) => total + s.delivered, 0)
-  const maximum = Math.max(1, ...results.map(s => s.committed))
   return <section className="reports">
     <article className="comparison">
       <h2>{closed.length ? 'Vélocité moyenne · ' + (velocity / closed.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' points' : 'Aucun sprint clôturé.'}</h2>
       <p>{closed.length} {closed.length === 1 ? 'sprint clôturé' : 'sprints clôturés'} · Le sprint actif est exclu de la moyenne.</p>
-      <div className="report-legend"><span>Engagés</span><span>Livrés</span><span>Reportés ou restants</span></div>
+      <p>Points engagés au centre de chaque anneau</p>
       {results.map(s => <button className="sprint-result" key={s.id} aria-pressed={s.id === sprint.id} onClick={() => select(s.id)}>
         <span>{s.goal}<small>{date(s.endDate)} · {s.active ? 'Actif' : 'Clôturé'}</small></span>
-        <span className="result-bars">
-          {[s.committed, s.delivered, s.remaining].map((value, i) => <span key={i}>
-            <i style={{ width: value / maximum * 100 + '%' }} />{value}
-          </span>)}
-        </span>
+        <Ring compact unit=" pts" entries={[
+          { label: 'Livrés', value: s.delivered, color: '#009b85' },
+          { label: s.active ? 'Restants' : 'Reportés', value: s.remaining, color: '#e68f39' },
+        ]} />
       </button>)}
     </article>
     <SprintReport key={sprint.id} sprint={sprint} projectName={projectName} projectId={projectId} editable={!archived && auth.hasRealmRole('SM')} />

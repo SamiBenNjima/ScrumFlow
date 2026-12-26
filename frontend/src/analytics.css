@@ -6,15 +6,18 @@
 }
 .distribution, .risk-matrix { box-shadow: 0 5px 16px #19365a08; border-color: #e3eaf4; }
 .distribution h2, .risk-matrix h2 { font-size: 1.1rem; }
-.segments, .segment-labels { display: flex; gap: .35rem; margin-top: 1rem; }
-.segments { height: 12px; background: #eaf0f9; border-radius: 10px; overflow: hidden; gap: 0; }
-.segments span, .segment-labels span::before { background: #306dec; }
-.segments span:nth-child(2), .segment-labels span:nth-child(2)::before { background: #16b9bf; }
-.segments span:nth-child(3), .segment-labels span:nth-child(3)::before { background: #f0b848; }
-.segments span:nth-child(4), .segment-labels span:nth-child(4)::before { background: #46ad79; }
-.segment-labels { flex-wrap: wrap; gap: .6rem 1.5rem; font-size: .9rem; }
-.segment-labels span::before { content: ''; display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .4rem; }
-.segment-labels b { margin-left: .25rem; }
+.ring-chart { display: flex; align-items: center; flex-wrap: wrap; gap: 1.5rem; margin-top: .8rem; }
+.ring-dial { display: grid; place-items: center; border-radius: 50%; width: 116px; height: 116px; }
+.ring-dial b { display: grid; place-items: center; border-radius: 50%; width: 76%; height: 76%; background: white; font-size: 1.15rem; }
+.ring-entries { display: grid; gap: .45rem; flex: 1 1 10rem; font-size: .9rem; }
+.ring-entries span { display: flex; align-items: center; gap: .5rem; }
+.ring-entries i { width: .65rem; height: .65rem; border-radius: 50%; }
+.ring-entries b { margin-left: auto; }
+.ring-chart.compact { margin: 0; gap: .8rem; }
+.compact .ring-dial { width: 84px; height: 84px; }
+.compact .ring-dial b { font-size: .9rem; }
+.compact .ring-entries { font-size: .82rem; }
+:root[data-theme=dark] .ring-dial b { background: #1e304a; }
 .risk-matrix table { width: 100%; max-width: 650px; border-spacing: 4px; margin-top: 1rem; text-align: center; font-size: .9rem; }
 .risk-matrix td { padding: .65rem .2rem; border-radius: 6px; font-weight: 600; }
 .risk-matrix th:first-child { width: 28%; }
