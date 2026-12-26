@@ -132,6 +132,7 @@ function Directory({ items, current, team, edit, path, projectId }: {
         <option value="">Tous les responsables</option>
         {team.members.map(m => <option key={m.userId} value={m.userId}>{m.name}</option>)}
       </select>
+      <button onClick={() => { setSearch(''); setPriority(''); setOwner(''); setState('open') }}>Réinitialiser</button>
     </div>
     {save.isError && <p role="alert">{save.error.message}</p>}
     {filtered && edit && <p>Pour réordonner, affichez toutes les stories ouvertes sans filtre.</p>}

@@ -100,6 +100,7 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
       <select aria-label="Filtrer par suivi" value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="">Tous les suivis</option><option value="blocked">Bloquées</option><option value="late">En retard</option>
       </select>
+      <button onClick={() => { setSearch(''); setPriority(''); setOwner(''); setFilter(''); setMine(false) }}>Réinitialiser</button>
     </div>
     {mine && !me && <p>Associez votre compte à votre fiche dans <Link to={'/teams?project=' + projectId}>Équipe</Link> pour voir vos tâches.</p>}
     <p role="status">{visible.length} sur {tasks.length} tâches{dev && !frozen && ' · Glissez une carte ou utilisez ← et → sur son titre.'}</p>

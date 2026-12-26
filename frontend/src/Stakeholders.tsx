@@ -94,7 +94,7 @@ export function Stakeholders({ projectId, archived }: { projectId: string; archi
         <select aria-label="Filtrer par influence" value={influence} onChange={e => setInfluence(e.target.value)}>
           <option value="">Toute influence</option><Options values={levels} />
         </select>
-        <button onClick={reset}>Réinitialiser</button>
+        <button onClick={() => { reset(); setArchive(false) }}>Réinitialiser</button>
       </div>
       <h2>Matrice intérêt–influence</h2>
       <div className="contact-matrix">

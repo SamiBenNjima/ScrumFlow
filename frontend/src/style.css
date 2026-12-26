@@ -45,6 +45,11 @@ details { margin: 1rem 0; padding: 1rem; border: 1px solid #dce5e9; border-radiu
 summary { cursor: pointer; color: #005848; font-weight: 600; }
 button:disabled { opacity: .6; cursor: wait; }
 [role="alert"] { color: #9d2525; }
+:is(.project-filters, .story-filters, .kanban-filters, .contact-filters, .risk-filters, .finance-filters, .delivery-toolbar) button:not([aria-pressed]) {
+  margin: 0;
+  background: #e4edfa;
+  color: #214b8c;
+}
 input { border: 1px solid #9baeb5; border-radius: 6px; padding: .6rem; font: inherit; }
 @media (max-width: 700px) {
   .layout { display: block; padding-top: 1rem; }

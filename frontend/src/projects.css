@@ -11,7 +11,7 @@
 .primary:hover { background: #1847a8; }
 .project-filters {
   display: grid;
-  grid-template-columns: minmax(175px, 1fr) repeat(3, minmax(0,auto));
+  grid-template-columns: minmax(175px, 1fr) repeat(4, minmax(0,auto));
   gap: .65rem;
   margin-bottom: 1.4rem;
 }

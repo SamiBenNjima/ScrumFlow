@@ -152,6 +152,7 @@ export function Projects() {
         <option value="name">Nom</option><option value="date">Échéance</option>
         <option value="activity">Dernière activité Scrum</option>
       </select>
+      <button onClick={() => { setFilter(''); setStatus(''); setTeamId(''); setSort('name') }}>Réinitialiser</button>
     </div>
     {query.isPending && <p>Chargement…</p>}
     {query.isError && <p role="alert">Impossible de charger les projets.</p>}

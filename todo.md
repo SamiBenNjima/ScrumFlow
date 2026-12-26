@@ -9,8 +9,8 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Ouvrir « Ajouter un membre » dans une fenêtre dédiée, avec validation, annulation et retour au tableau. Vérifier le rôle et le nom sur mobile.
 
 ## 3. Filtres
-- [ ] Projets, Backlog, Kanban et Livrables. Ajouter une remise à zéro explicite, y compris pour la file de validation et « Mes tâches ».
-- [ ] Parties prenantes, Risques et Budget. Harmoniser la remise à zéro existante et vérifier le retour à la liste complète.
+- [x] Projets, Backlog, Kanban et Livrables. Ajouter une remise à zéro explicite, y compris pour la file de validation et « Mes tâches ».
+- [x] Parties prenantes, Risques et Budget. Harmoniser la remise à zéro existante et vérifier le retour à la liste complète.
 
 ## 4. Graphiques
 - [ ] Backlog et Kanban. Remplacer les barres de répartition et d’avancement par des anneaux avec valeurs et légende, y compris à zéro.

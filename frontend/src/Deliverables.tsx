@@ -95,6 +95,7 @@ export function Deliverables({ projectId, archived }: { projectId: string; archi
         <option value="">Tous les sprints</option>
         {sprints.map(s => <option key={s.id} value={s.id}>{s.goal}</option>)}
       </select>
+      <button onClick={() => { setSearch(''); setSprintId(''); setFilter('') }}>Réinitialiser</button>
       {items.length >= 2 && <button onClick={() => setCompare(true)}>Comparer les versions</button>}
     </div>
     {!visible.length && <p>{items.length ? 'Aucun livrable dans cette sélection.' : 'Aucun livrable soumis.'}</p>}
