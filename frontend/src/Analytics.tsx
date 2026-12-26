@@ -22,7 +22,7 @@ export function BudgetRing({ data, legend = true }: { data: BudgetData; legend?:
   </div>
 }
 
-const palette = ['#306dec', '#009b85', '#e68f39', '#8462d4']
+const palette = ['#185da5', '#75b6f2', '#dc904e', '#41956c']
 
 export function Ring({ entries, unit = '', compact = false }: {
   entries: { label: string; value: number; color?: string }[]; unit?: string; compact?: boolean
@@ -54,9 +54,11 @@ export function Distribution({ title, entries, unit = '', points = false }: {
     <h2>{title}</h2>
     {points ? <>
       <div className="point-track" aria-hidden="true">{entries.map((entry, index) =>
-        entry.value > 0 && <span key={entry.label} style={{flex: entry.value, background: ['#7867bf','#b8aae7','#dc904e','#41956c'][index]}} />
+        entry.value > 0 && <span key={entry.label} style={{ flex: entry.value, background: palette[index] }} />
       )}</div>
-      <div className="point-legend">{entries.map(entry => <span key={entry.label}>{entry.label} <b>{entry.value}{unit}</b></span>)}</div>
+      <div className="point-legend">{entries.map((entry, index) => <span key={entry.label}>
+        <i style={{ background: palette[index] }} />{entry.label} <b>{entry.value}{unit}</b>
+      </span>)}</div>
     </> : <Ring entries={entries} unit={unit} />}
   </article>
 }

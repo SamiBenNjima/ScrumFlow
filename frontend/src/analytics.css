@@ -1,7 +1,6 @@
 .distribution, .risk-matrix, .finance-report, .dashboard, .expense-history {
-  --ink: #183153;
-  --blue: #306dec;
-  color: var(--ink);
+  --blue: #185da5;
+  color: var(--ink, #183153);
   font-variant-numeric: tabular-nums;
 }
 .distribution, .risk-matrix { box-shadow: 0 5px 16px #19365a08; border-color: #e3eaf4; }

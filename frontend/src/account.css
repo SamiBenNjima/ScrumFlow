@@ -13,10 +13,8 @@
 .account article > label { display: grid; gap: .4rem; margin-top: 1rem; }
 .notice { color: white; background: #315477; }
 :root[data-theme=dark] { color-scheme: dark; }
-:root[data-theme=dark] body { background: #101b2d; color: #e7eefc; }
 :root[data-theme=dark] :is(article, details, dialog, select, input, textarea, .project-card, .project-card > a, .board section, .sprint-result) {
-  color: #e7eefc; background: #1e304a; border-color: #405572;
+  color: var(--ink, #e7eefc); background: var(--paper, #1e304a); border-color: var(--edge, #405572);
 }
-:root[data-theme=dark] :is(p, small, a, summary, .project-context span, .roster-grid h2, .budget-ring strong) { color: #bed3f0; }
-:root[data-theme=dark] .budget-ring::before { background: #1e304a; }
-:root[data-theme=dark] nav a[aria-current], :root[data-theme=dark] nav a:hover { background: #36527a; color: white; }
+:root[data-theme=dark] :is(p, small, a, summary, .roster-grid h2, .budget-ring strong) { color: var(--muted, #bed3f0); }
+:root[data-theme=dark] .budget-ring::before { background: var(--paper, #1e304a); }
