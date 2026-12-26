@@ -79,7 +79,7 @@ async page => {
   await field('Début').fill('2027-01-05T09:30')
   await field('Fin').fill('2027-01-05T10:30')
   await submit('Réserver', 409)
-  await check('Conflit refusé', 'Cette salle est déjà réservée sur ce créneau.')
+  await check('Conflit refusé', 'Cette ressource est déjà réservée sur ce créneau.')
   await go('Risques')
   await visible('Aucun risque déclaré.')
   await field('Description').fill('Conflit de réservation')

@@ -153,6 +153,10 @@ WHERE id='00000511-0000-4000-8000-000000000001' AND capacity IS NULL;
 UPDATE rooms SET location='Bâtiment B · 2e étage', capacity=16,
     equipment='16 postes, écran, réseau filaire', photo='/rooms/oasis.jpg'
 WHERE id='00000512-0000-4000-8000-000000000001' AND capacity IS NULL;
+INSERT INTO rooms (id,name,location,capacity,equipment,photo,kind) VALUES
+('00000520-0000-4000-8000-000000000001','Portable Atlas 01','Bâtiment A · Accueil',1,'14 pouces · 16 Go RAM · SSD 512 Go · USB-C','/rooms/laptop.jpg','LAPTOP'),
+('00000521-0000-4000-8000-000000000001','Portable Atlas 02','Bâtiment A · Accueil',1,'15 pouces · 8 Go RAM · SSD 256 Go · HDMI','/rooms/laptop.jpg','LAPTOP')
+ON CONFLICT DO NOTHING;
 INSERT INTO reservations  VALUES
 ('00001010-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','00000510-0000-4000-8000-000000000001',current_date + interval '1 day 9 hours',current_date + interval '1 day 11 hours'),
 ('00001011-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','00000511-0000-4000-8000-000000000001',current_date + interval '1 day 9 hours',current_date + interval '1 day 11 hours'),

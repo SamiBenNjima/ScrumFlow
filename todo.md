@@ -28,5 +28,5 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Rapports. Corriger le PDF pour le sprint sélectionné, avec graphiques, dates, stories et rétrospective. Vérifier l’absence de commandes et de pages blanches.
 
 ## 8. Ressources
-- [ ] Ajouter des ordinateurs portables à l’inventaire, avec leurs caractéristiques et leur disponibilité.
-- [ ] Synchroniser la sélection entre cartes, calendrier et réservation. Tester le changement de ressource, la réservation et le refus de chevauchement.
+- [x] Ajouter des ordinateurs portables à l’inventaire, avec leurs caractéristiques et leur disponibilité.
+- [x] Synchroniser la sélection entre cartes, calendrier et réservation. Tester le changement de ressource, la réservation et le refus de chevauchement.

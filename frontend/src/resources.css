@@ -4,6 +4,8 @@
 .resource-toolbar button[aria-pressed=true] { background: #245cce; color: white; }
 .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 1rem; }
 .room-grid article { padding: 0; overflow: hidden; }
+.room-grid .resource-name { margin: 0; text-align: left; background: transparent; color: inherit; padding: 0; font-weight: 650; }
+.room-grid .resource-name:hover { text-decoration: underline; }
 .room-grid .chosen { outline: 2px solid #306dec; }
 .room-grid img { width: 100%; aspect-ratio: 2.05; object-fit: cover; display: block; }
 .room-info { padding: 1rem; }

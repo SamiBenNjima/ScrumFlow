@@ -10,7 +10,7 @@ import './resources.css'
 
 const room = z.object({
   id: z.uuid(), name: z.string(), location: z.string(), capacity: z.number().nullable(),
-  equipment: z.string(), photo: z.string().nullable(), available: z.boolean(),
+  equipment: z.string(), photo: z.string().nullable(), available: z.boolean(), kind: z.enum(['ROOM', 'LAPTOP']),
 })
 const slot = z.object({ roomId: z.uuid(), startsAt: z.string(), endsAt: z.string() })
 const reservation = slot.extend({ id: z.uuid() })
@@ -66,27 +66,35 @@ export function Resources({ projectId, archived }: { projectId: string; archived
   const slots = [...reservations, ...occupied].filter(s => s.roomId === current?.id)
   const upcoming = reservations.filter(r => new Date(r.startsAt).getTime() > Date.now())
   const visible = next ? upcoming : reservations
-  const select = (r: Room) => { setRoomId(r.id); setDraft(null) }
+  const select = (id: string) => { setRoomId(id); setDraft(null); save.reset() }
+  const visibleRooms = rooms.filter(r => r.kind === current?.kind)
   return <section className="resources">
     <div className="resource-toolbar">
-      <h2>Inventaire · {rooms.length} salles</h2>
-      {manage && <button onClick={() => { save.reset(); setInventory('new') }}>Ajouter une salle</button>}
+      <h2>Inventaire · {rooms.length} ressources</h2>
+      {(['ROOM', 'LAPTOP'] as const).map(kind => {
+        const group = rooms.filter(r => r.kind === kind)
+        return <button key={kind} aria-pressed={current?.kind === kind} disabled={!group.length}
+          onClick={() => select((group.find(r => r.available) ?? group[0]).id)}>
+          {kind === 'ROOM' ? 'Salles' : 'Portables'} ({group.length})
+        </button>
+      })}
+      {manage && <button onClick={() => { save.reset(); setInventory('new') }}>Ajouter une ressource</button>}
     </div>
     <div className="room-grid">
-      {rooms.map(r => {
+      {visibleRooms.map(r => {
         const busy = [...reservations, ...occupied].some(s => s.roomId === r.id && overlaps(s, hour(day, 0), hour(day, 24)))
         return <article key={r.id} className={r.id === current?.id ? 'chosen' : ''}>
           {r.photo && <img src={r.photo} alt={r.name} />}
           <div className="room-info">
-            <h2>{r.name}</h2>
-            <p>{r.location || 'Localisation à préciser'} · {r.capacity ? r.capacity + ' places' : 'Capacité à préciser'}</p>
+            <h2><button className="resource-name" aria-pressed={current?.id === r.id} onClick={() => select(r.id)}>{r.name}</button></h2>
+            <p>{r.location || 'Localisation à préciser'} · {r.kind === 'LAPTOP' ? 'Ordinateur portable' : r.capacity ? r.capacity + ' places' : 'Capacité à préciser'}</p>
             <p>{r.equipment || 'Équipement à préciser'}</p>
             <span className={r.available && !busy ? 'free' : 'occupied'}>
               {!r.available ? 'Hors service' : busy ? 'Créneaux occupés' : 'Libre le ' + day.split('-').reverse().join('/')}
             </span>
             <div className="resource-toolbar">
-              <button aria-pressed={current?.id === r.id} onClick={() => select(r)}>Calendrier</button>
-              {manage && <button onClick={() => { save.reset(); setInventory(r) }}>Modifier la salle</button>}
+              <button aria-pressed={current?.id === r.id} onClick={() => select(r.id)}>Calendrier</button>
+              {manage && <button onClick={() => { save.reset(); setInventory(r) }}>Modifier la ressource</button>}
             </div>
           </div>
         </article>
@@ -133,13 +141,13 @@ export function Resources({ projectId, archived }: { projectId: string; archived
             </small>)}
           </div>
         })}
-      </div> : <p>Salle temporairement indisponible.</p>}
+      </div> : <p>Ressource temporairement indisponible.</p>}
     </article>}
     {!archived && <article id="reserve">
-      <h2>Réserver une salle</h2>
-      {rooms.some(r => r.available) ? <Booking key={draft?.startsAt ?? current?.id} rooms={rooms}
+      <h2>Réserver une ressource</h2>
+      {rooms.some(r => r.available) ? <Booking key={draft?.startsAt ?? 'manual'} rooms={rooms} select={select}
         initial={draft} roomId={current?.available ? current.id : undefined} busy={save.isPending}
-        submit={data => save.mutate({ url: path, method: 'POST', data })} /> : <p>Aucune salle disponible.</p>}
+        submit={data => save.mutate({ url: path, method: 'POST', data })} /> : <p>Aucune ressource disponible.</p>}
       {!moving && !inventory && save.isError && <p role="alert">{save.error.message}</p>}
       {!moving && !inventory && save.isSuccess && <p role="status">Enregistrement confirmé.</p>}
     </article>}
@@ -170,14 +178,17 @@ export function Resources({ projectId, archived }: { projectId: string; archived
   </section>
 }
 
-function Booking({ rooms, initial, roomId, submit, busy }: {
+function Booking({ rooms, initial, roomId, submit, busy, select }: {
   rooms: Room[]; initial: Slot | null; roomId?: string; submit: (data: object) => void; busy: boolean
+  select?: (id: string) => void
 }) {
   return <form className="booking" onSubmit={e => {
     e.preventDefault()
     submit(Object.fromEntries(new FormData(e.currentTarget)))
   }}>
-    <label>Salle<select name="roomId" required defaultValue={initial?.roomId ?? roomId}>
+    <label>Ressource<select name="roomId" required value={select ? roomId ?? '' : undefined}
+      onChange={select ? e => select(e.target.value) : undefined} defaultValue={select ? undefined : initial?.roomId}>
+      {select && !roomId && <option value="" disabled>Choisir une ressource</option>}
       {rooms.filter(r => r.available).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
     </select></label>
     <Field type="datetime-local" name="startsAt" label="Début" required defaultValue={initial?.startsAt.slice(0, 16)} />
@@ -189,20 +200,25 @@ function Booking({ rooms, initial, roomId, submit, busy }: {
 function RoomEditor({ item, busy, error, close, submit }: {
   item?: Room; busy: boolean; error?: string; close: () => void; submit: (change: Change) => void
 }) {
+  const [kind, setKind] = useState(item?.kind ?? 'ROOM')
   const [photo, setPhoto] = useState(item?.photo ?? null)
   const [upload, setUpload] = useState(false)
   const [problem, setProblem] = useState('')
   const url = '/rooms' + (item ? '/' + item.id : '')
-  return <dialog ref={show} className="project-dialog" onCancel={close} aria-label={item ? 'Modifier la salle' : 'Ajouter une salle'}>
-    <h2>{item ? 'Modifier la salle' : 'Ajouter une salle'}</h2>
+  return <dialog ref={show} className="project-dialog" onCancel={close} aria-label={item ? 'Modifier la ressource' : 'Ajouter une ressource'}>
+    <h2>{item ? 'Modifier la ressource' : 'Ajouter une ressource'}</h2>
     <form onSubmit={e => {
       e.preventDefault()
       const data = Object.fromEntries(new FormData(e.currentTarget))
       submit({ url, method: item ? 'PATCH' : 'POST', data: { ...data, photo, capacity: Number(data.capacity), available: data.available === 'yes' } })
     }}>
-      <Field name="name" label="Nom de la salle" required maxLength={100} defaultValue={item?.name} />
+      <label>Type<select name="kind" value={kind} onChange={e => setKind(e.target.value as Room['kind'])}>
+        <option value="ROOM">Salle</option><option value="LAPTOP">Ordinateur portable</option>
+      </select></label>
+      <Field name="name" label="Nom de la ressource" required maxLength={100} defaultValue={item?.name} />
       <Field name="location" label="Localisation" maxLength={150} defaultValue={item?.location} />
-      <Field type="number" name="capacity" label="Capacité" required min={1} max={10000} defaultValue={item?.capacity ?? ''} />
+      {kind === 'ROOM' ? <Field type="number" name="capacity" label="Capacité" required min={1} max={10000} defaultValue={item?.capacity ?? ''} />
+        : <input type="hidden" name="capacity" value="1" />}
       <Field name="equipment" label="Équipement" maxLength={500} defaultValue={item?.equipment} />
       <label>Disponibilité<select name="available" defaultValue={item?.available === false ? 'no' : 'yes'}>
         <option value="yes">Disponible</option><option value="no">Hors service</option>
@@ -216,15 +232,15 @@ function RoomEditor({ item, busy, error, close, submit }: {
         catch { setProblem('Choisissez une image JPG, PNG ou WebP de 8 Mo maximum.') }
         finally { setUpload(false) }
       }} />
-      {photo && <img className="preview" src={photo} alt="Aperçu de la salle" />}
-      <button disabled={busy || upload}>Enregistrer la salle</button>
+      {photo && <img className="preview" src={photo} alt="Aperçu de la ressource" />}
+      <button disabled={busy || upload}>Enregistrer la ressource</button>
     </form>
     {(error || problem) && <p role="alert">{error || problem}</p>}
     <div className="resource-toolbar">
       <button disabled={busy} onClick={close}>Fermer</button>
       {item && <button disabled={busy} onClick={() => {
-        if (confirm('Supprimer la salle ' + item.name + ' de l’inventaire partagé ?')) submit({ url, method: 'DELETE' })
-      }}>Supprimer la salle</button>}
+        if (confirm('Supprimer la ressource ' + item.name + ' de l’inventaire partagé ?')) submit({ url, method: 'DELETE' })
+      }}>Supprimer la ressource</button>}
     </div>
   </dialog>
 }
