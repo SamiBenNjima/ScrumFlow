@@ -46,12 +46,18 @@ export function Ring({ entries, unit = '', compact = false }: {
   </span>
 }
 
-export function Distribution({ title, entries, unit = '' }: {
+export function Distribution({ title, entries, unit = '', points = false }: {
+  points?: boolean
   title: string; entries: { label: string; value: number }[]; unit?: string
 }) {
   return <article className="distribution">
     <h2>{title}</h2>
-    <Ring entries={entries} unit={unit} />
+    {points ? <>
+      <div className="point-track" aria-hidden="true">{entries.map((entry, index) =>
+        entry.value > 0 && <span key={entry.label} style={{flex: entry.value, background: ['#7867bf','#b8aae7','#dc904e','#41956c'][index]}} />
+      )}</div>
+      <div className="point-legend">{entries.map(entry => <span key={entry.label}>{entry.label} <b>{entry.value}{unit}</b></span>)}</div>
+    </> : <Ring entries={entries} unit={unit} />}
   </article>
 }
 

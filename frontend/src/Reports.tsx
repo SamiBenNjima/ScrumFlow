@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
-import { Ring, csvCell, downloadCsv } from './Analytics'
+import { csvCell, downloadCsv } from './Analytics'
 import { auth } from './auth'
 import { request } from './api'
 import { useBacklog, type Sprint } from './Backlog'
@@ -59,13 +59,13 @@ export function Reports({ projectId, projectName, archived }: { projectId: strin
     <article className="comparison">
       <h2>{closed.length ? 'Vélocité moyenne · ' + (velocity / closed.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' points' : 'Aucun sprint clôturé.'}</h2>
       <p>{closed.length} {closed.length === 1 ? 'sprint clôturé' : 'sprints clôturés'} · Le sprint actif est exclu de la moyenne.</p>
-      <p>Points engagés au centre de chaque anneau</p>
+      <h3>Points livrés par sprint</h3>
       {results.map(s => <button className="sprint-result" key={s.id} aria-pressed={s.id === sprint.id} onClick={() => select(s.id)}>
         <span>{s.goal}<small>{date(s.endDate)} · {s.active ? 'Actif' : 'Clôturé'}</small></span>
-        <Ring compact unit=" pts" entries={[
-          { label: 'Livrés', value: s.delivered, color: '#009b85' },
-          { label: s.active ? 'Restants' : 'Reportés', value: s.remaining, color: '#e68f39' },
-        ]} />
+        <span className="velocity-track" aria-hidden="true">
+          <i style={{ width: (s.committed ? 100 * s.delivered / s.committed : 0) + '%' }} />
+        </span>
+        <b>{s.delivered} / {s.committed} pts</b>
       </button>)}
     </article>
     <SprintReport key={sprint.id} sprint={sprint} projectName={projectName} projectId={projectId} editable={!archived && auth.hasRealmRole('SM')} />
@@ -124,7 +124,7 @@ function SprintReport({ sprint, projectName, projectId, editable }: {
 function HistoryCharts({ data, start }: { data: History; start: string }) {
   const { days, obstacles } = data
   const max = Math.max(1, ...days.map(d => d.committed))
-  const x = (index: number) => 24 + (days.length > 1 ? index / (days.length - 1) : 0) * 316
+  const x = (index: number) => 24 + (days.length > 1 ? index / (days.length - 1) : .5) * 316
   const y = (n: number) => 120 - 105 * n / max
   return <>
     <article>

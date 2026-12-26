@@ -7,13 +7,13 @@ async page => {
     await field('Username or email').fill(name)
     await field('Password').fill('Scrumflow-demo-1')
     await click('Sign In')
-    await expect(name + ' · ' + name.toUpperCase())
+    await page.locator('.role-menu summary').waitFor()
   }
   const project = 'Pilote mobilité'
   const select = async name => {
-    await click('Changer de projet')
+    await page.getByRole('link', { name: 'Changer de projet' }).click()
     await page.locator('.project-card').filter({ hasText: name }).getByRole('link').click()
-    await page.getByRole('heading', { name, level: 1 }).waitFor()
+    await page.locator('.project-context small').filter({ hasText: name }).waitFor()
   }
   page.setDefaultTimeout(12000)
   await role('sm')
@@ -22,6 +22,7 @@ async page => {
   await field('Nom de l’équipe').fill('Équipe Mobilité')
   await click('Créer l’équipe')
   await expect('Équipe Mobilité')
+  await page.locator('.role-menu summary').click()
   await click('Déconnexion')
   await role('po')
   await page.getByRole('button', { name: /Créer un projet/ }).click()
@@ -51,6 +52,7 @@ async page => {
   await field('Motif du rejet').fill('Ajouter les tests de réception.')
   await click('Confirmer le rejet')
   await expect('Motif · Ajouter les tests de réception.')
+  await page.locator('.role-menu summary').click()
   await click('Déconnexion')
   await role('sm')
   await click('Équipe')

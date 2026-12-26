@@ -15,15 +15,16 @@ async page => {
   const visible = text => page.getByText(text, { exact: true }).waitFor({ state: 'visible' })
   const go = async name => {
     await page.getByRole('link', { name, exact: true }).click()
-    await page.getByRole('heading', { name: name === 'Synthèse' ? 'Synthèse du projet' : name, exact: true, level: 2 }).waitFor()
+    await page.getByRole('heading', { name, exact: true, level: 1 }).waitFor()
   }
   const login = async role => {
     await field('Username or email').fill(role)
     await field('Password').fill('Scrumflow-demo-1')
     await button('Sign In').click()
-    await visible(role + ' · ' + role.toUpperCase())
+    await page.locator('.role-menu summary').waitFor()
   }
   const switchRole = async role => {
+    await page.locator('.role-menu summary').click()
     await button('Déconnexion').click()
     await login(role)
   }
@@ -139,8 +140,8 @@ async page => {
   await check('Budget', 'Solde · 880 DT', 'Matériel · 120 DT')
   await go('Synthèse')
   await page.reload()
-  await check('Synthèse après rechargement', 'Solde · 880 DT', 'Conflit de réservation · 12 / 25',
-    'Version 1.0 · Validée', 'Vélocité · 3 points', '1 / 2 stories terminées')
+  await check('Synthèse après rechargement', '880 DT', 'Conflit de réservation', '12 / 25',
+    'v1.0 validée', 'Vélocité · 3 points', '1 / 2 stories terminées')
   if (unexpected.length) throw Error('Erreurs API inattendues : ' + unexpected.join(', '))
   return { checks, durationSeconds: (Date.now() - started) / 1000 }
 }

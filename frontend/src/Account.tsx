@@ -14,9 +14,7 @@ import './account.css'
 type Project = z.infer<typeof project>
 type Write = { path: string; method: 'PATCH' | 'POST' | 'DELETE'; data?: object }
 
-export function Notifications({ account }: { account: AccountData }) {
-  const [params] = useSearchParams()
-  const id = params.get('project') ?? localStorage.getItem('scrumflow.project.' + auth.subject)
+export function Notifications({ account, id }: { account: AccountData; id?: string }) {
   const risks = useQuery({
     queryKey: ['/projects/' + id + '/risks'], enabled: !!id,
     queryFn: ({ signal }) => request('/projects/' + id + '/risks', z.array(risk), signal),
@@ -28,7 +26,7 @@ export function Notifications({ account }: { account: AccountData }) {
   const count = account.invitations.length + (risks.data?.filter(r => !r.closed && r.score >= critical).length ?? 0)
     + (releases.data?.filter(d => d.status === 'EN_ATTENTE').length ?? 0)
   return <Link className="notice" to={account.invitations.length ? '/identity' : '/summary' + (id ? '?project=' + id : '')}>
-    {account.profile.language === 'en' ? 'Alerts' : 'Alertes'} · {count}
+    <img src="/scrumflow/bell.svg" alt="" />{account.profile.language === 'en' ? 'Alerts' : 'Alertes'} <b>{count}</b>
   </Link>
 }
 

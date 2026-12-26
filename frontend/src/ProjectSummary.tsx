@@ -10,7 +10,7 @@ import { budget } from './ProjectOperations'
 import { critical, risk } from './Risks'
 import { deliveries } from './Deliverables'
 import { board, report } from './SprintViews'
-import { amount, BudgetRing } from './Analytics'
+import { amount } from './Analytics'
 import routes from '../../contracts/routes.json'
 import { timeline } from './timeline'
 import { instant } from './account'
@@ -51,36 +51,45 @@ export function ProjectSummary({ projectId, active }: { projectId: string; activ
         </>}
     </article>
     <article className="attention">
-      <h3>À surveiller <span>{alerts.length}</span></h3>
-      {alerts.length > 0 ? alerts.slice(0, 3).map(a => <Link key={a.key} to={href(a.path)}>{a.text}</Link>)
+      <h3>À surveiller <span>{alerts.length} {alerts.length === 1 ? 'alerte' : 'alertes'}</span></h3>
+      {alerts.length > 0 ? alerts.slice(0, 3).map(a => {
+        const risk = urgent.find(r => r.id === a.key)
+        return risk ? <div key={a.key}><h4>{risk.description}</h4>
+          <strong>{risk.score} / 25</strong> · Seuil critique : {critical}
+          <Link to={href('risks')}>Voir les risques →</Link>
+        </div> : <Link key={a.key} to={href(a.path)}>{a.text}</Link>
+      })
         : finances.isPending || risks.isPending || items.isPending ? <p>Vérification en cours…</p>
         : finances.isError || risks.isError || items.isError ? <p>Certains indicateurs sont indisponibles.</p>
         : <p>Aucune alerte sur le budget, les risques ou les livrables.</p>}
       {alerts.length > 3 && <p>{alerts.length - 3} autres alertes dans les rubriques ci-dessous.</p>}
-      <small>Risque critique dès {critical} / 25</small>
+      {!urgent.length && <small>Risque critique dès {critical} / 25</small>}
     </article>
-    <article>
+    <h2 className="pilotage">Pilotage du projet</h2>
+    <article className="metric">
       <h3>Budget</h3>
       {finances.isError && <p>Budget indisponible.</p>}
       {finances.isPending && <p>Chargement…</p>}
-      {finances.data && <><p>Solde · {amount(finances.data.remaining)}</p><BudgetRing data={finances.data} /></>}
+      {finances.data && <><strong>{amount(finances.data.remaining)}</strong>
+        <progress aria-label="Budget consommé" value={Math.min(finances.data.spent, finances.data.initialAmount)} max={finances.data.initialAmount || 1} />
+        <small>{(finances.data.initialAmount ? finances.data.spent / finances.data.initialAmount * 100 : 0).toLocaleString('fr-FR', {maximumFractionDigits: 1})} % consommés · {amount(finances.data.spent)} / {amount(finances.data.initialAmount)}</small></>}
       <Link to={href('finance')}>Voir le budget</Link>
     </article>
-    <article>
-      <h3>Risques ouverts <span>{open.length}</span></h3>
+    <article className="metric">
+      <h3>Risques ouverts</h3><strong>{open.length}</strong>
       {risks.isError && <p>Risques indisponibles.</p>}
       {risks.isPending && <p>Chargement…</p>}
       {risks.data && !open.length && <p>Aucun risque ouvert.</p>}
-      {open.slice(0, 3).map(r => <p key={r.id}>{r.description} · <b>{r.score} / 25</b></p>)}
+      {!!urgent.length && <span className="critical-count">{urgent.length} {urgent.length === 1 ? 'risque critique' : 'risques critiques'}</span>}
       <Link to={href('risks')}>Voir les risques</Link>
     </article>
-    <article>
-      <h3>Livrables <span>{items.data?.length ?? '—'}</span></h3>
+    <article className="metric">
+      <h3>Livrables</h3><strong>{items.data?.length ?? '—'}</strong>
       {items.isError && <p>Livrables indisponibles.</p>}
       {items.isPending && <p>Chargement…</p>}
       {items.data?.length === 0 && <p>Aucun livrable.</p>}
       {[...pending, ...(items.data?.filter(d => d.status !== 'EN_ATTENTE') ?? [])].slice(0, 3).map(d =>
-        <p key={d.id}>Version {d.version} · {d.publishedAt ? 'Publiée' : d.status === 'VALIDE' ? 'Validée' : d.status === 'REJETE' ? 'Rejetée' : 'En attente'}</p>)}
+        <span className={'version-tag ' + d.status} key={d.id}>v{d.version} {d.publishedAt ? 'publiée' : d.status === 'VALIDE' ? 'validée' : d.status === 'REJETE' ? 'rejetée' : 'en attente'}</span>)}
       <Link to={href('deliverables')}>Voir les livrables</Link>
     </article>
     <Timeline projectId={projectId} active={active} />
@@ -97,15 +106,14 @@ function ActiveSprint({ sprint, projectId }: {
   const total = sprint.stories.reduce((sum, story) => sum + story.points, 0)
   const done = query.data?.tasks.filter(task => task.status === 'TERMINE').reduce((sum, task) => sum + task.points, 0)
   return <>
-    <div className="sprint-meta"><span>Sprint actif</span><strong>{days < 0 ? 'Échéance dépassée' : days === 0
+    <div className="sprint-meta"><span>Sprint actif</span>{date(startDate)} – {date(endDate)}<strong>{days < 0 ? 'Échéance dépassée' : days === 0
       ? 'Dernier jour' : days + (days === 1 ? ' jour restant' : ' jours restants')}</strong></div>
     <h3>{goal}</h3>
-    <p>Du {date(startDate)} au {date(endDate)}</p>
     {query.isPending && <p>Chargement de l’avancement…</p>}
     {query.isError && <p>Avancement indisponible.</p>}
-    {done !== undefined && <><p><b>{done} / {total} points terminés</b></p>
+    {done !== undefined && <><p>Points terminés <b>{done} / {total} pts</b></p>
       <progress aria-label="Points terminés" max={total || 1} value={done} /></>}
-    <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
+    <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban →</Link>
   </>
 }
 

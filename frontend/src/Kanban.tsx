@@ -82,10 +82,10 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
     })
   }
   return <section className="kanban">
-    <h2>{goal}</h2>
-    <Distribution title="Avancement du sprint" unit=" pts" entries={statuses.map(status => ({
+    <Distribution points title={goal} unit=" pts" entries={statuses.map(status => ({
       label: columns[status], value: tasks.filter(t => t.status === status).reduce((sum, t) => sum + t.points, 0),
     }))} />
+    <h2>Tableau du sprint</h2>
     <div className="kanban-filters">
       <button aria-pressed={mine} onClick={() => { setMine(!mine); setOwner('') }}>Mes tâches</button>
       <input type="search" aria-label="Rechercher une tâche" placeholder="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} />
@@ -115,12 +115,17 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
           setDragging('')
         }}>
         <h3>{columns[status]} <span className="column-count">{visible.filter(t => t.status === status).length}</span></h3>
+        {!visible.some(t => t.status === status) && <div className="empty-lane">
+          <img src={'/scrumflow/' + (status === 'TERMINE' ? 'check1' : 'empty') + '.svg'} alt="" />
+          Aucune tâche {columns[status].toLowerCase()}
+        </div>}
         {visible.filter(t => t.status === status).map(t => <article key={t.id} draggable={movable}
           onDragStart={e => {
             e.dataTransfer.setData('text/plain', t.id)
             e.dataTransfer.effectAllowed = 'move'
             setDragging(t.id)
           }} onDragEnd={() => setDragging('')}>
+          <div className="task-meta"><img src="/scrumflow/story2.svg" alt="" />Story <b>{t.points} pts</b></div>
           <button id={'task-' + t.id} className="task-title" onClick={() => { save.reset(); setSelected(t.id) }}
             aria-keyshortcuts={dev ? 'ArrowLeft ArrowRight' : undefined}
             onKeyDown={e => {
@@ -129,11 +134,11 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
               const next = statuses[statuses.indexOf(status) + (e.key === 'ArrowRight' ? 1 : -1)]
               if (next) move(t, next)
             }}>{t.title}</button>
-          <p>{t.points} points · {members.find(m => m.userId === owners.get(t.id))?.name ?? 'Sans responsable'}</p>
           <span className={'task-priority ' + t.priority}>{priorities[t.priority]}</span>
-          {t.dueDate && <p className={overdue(t) ? 'warning' : ''}>{date(t.dueDate)}{overdue(t) && ' · En retard'}</p>}
+          {t.dueDate && <p className={overdue(t) ? 'warning' : ''}><img src="/scrumflow/calendar1.svg" alt="" />{date(t.dueDate)}{overdue(t) && ' · En retard'}</p>}
+          <p className="task-owner"><img src="/scrumflow/user.svg" alt="" />{members.find(m => m.userId === owners.get(t.id))?.name ?? 'Sans responsable'}</p>
           {t.blocker && <p className="warning">Bloquée · {t.blocker}</p>}
-          {!!t.subtasks.length && <p>{t.subtasks.filter(s => s.done).length}/{t.subtasks.length} sous-tâches</p>}
+          {!!t.subtasks.length && <p><img src="/scrumflow/check.svg" alt="" />{t.subtasks.filter(s => s.done).length} / {t.subtasks.length} sous-tâches</p>}
           {dev && !frozen && <label>Statut
             <select aria-label={'Statut — ' + t.title} value={status} disabled={!movable}
               onChange={e => move(t, e.target.value as Status)}>

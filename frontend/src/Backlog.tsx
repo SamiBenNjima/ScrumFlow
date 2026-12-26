@@ -62,24 +62,25 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
   return <section className="backlog">
     <div className="backlog-top">
-    {stories.length > 0 && <Distribution title="Répartition des points" unit=" pts" entries={[
+    {stories.length > 0 && <Distribution points title="Répartition des points" unit=" pts" entries={[
       { label: 'Sprint actif', value: total(activeSprint?.stories ?? []) },
       { label: 'Disponibles', value: total(available) },
     ]} />}
-    {activeSprint && <article>
+    {activeSprint && <article className="planning-panel">
+      <small>Planification</small>
       <span className="status">Sprint actif</span>
       <h2>{activeSprint.details.goal}</h2>
       <p>Du {activeSprint.details.startDate} au {activeSprint.details.endDate}</p>
       <p>{total(activeSprint.stories)} / {activeSprint.details.capacity} points</p>
       <Link to={'/kanban?project=' + projectId}>Ouvrir le Kanban</Link>
       {canPlan && <button onClick={() => setEditing(!editing)}>{editing ? 'Annuler' : 'Modifier le sprint'}</button>}
-      {changes.length > 0 && <details><summary>Historique des modifications</summary>
+    </article>}
+    </div>
+    {changes.length > 0 && <details className="sprint-history"><summary><img src="/scrumflow/history.svg" alt="" />Historique des modifications du sprint</summary>
         {changes.map((change, index) => <p key={index}>
           {instant(change.changedAt)} · {change.author} · {change.reason}
         </p>)}
       </details>}
-    </article>}
-    </div>
     {canPlan && stories.length > 0 && (!activeSprint || editing) &&
       <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId} path={path}
         current={activeSprint} team={team.data} close={() => setEditing(false)} />}
@@ -116,7 +117,7 @@ function Directory({ items, current, team, edit, path, projectId }: {
   })
   const filtered = search || priority || owner || state !== 'open'
   return <article className="directory">
-    <h2>Backlog · {visible.length} {visible.length > 1 ? 'stories' : 'story'}</h2>
+    <h2>Stories du backlog <small>{visible.length} {visible.length > 1 ? 'stories' : 'story'}</small></h2>
     {edit && <details><summary>Ajouter une story</summary>
       <StoryForm team={team} submit={(data, form) => save.mutate({ data }, { onSuccess: () => form.reset() })} busy={save.isPending} />
     </details>}
@@ -139,6 +140,9 @@ function Directory({ items, current, team, edit, path, projectId }: {
     {save.isError && <p role="alert">{save.error.message}</p>}
     {filtered && edit && <p>Pour réordonner, affichez toutes les stories ouvertes sans filtre.</p>}
     {!visible.length && <p>Aucune story dans cette vue.</p>}
+    <div className="story-columns"><span>Story</span><span>Statut</span><span>Priorité</span><span>Responsable</span><span>Points</span>
+      {edit && !filtered && <span>Ordre</span>}
+    </div>
     {visible.map((item, index) => {
       const committed = inSprint(item)
       const member = team.members.find(m => m.userId === item.ownerId)
@@ -147,15 +151,15 @@ function Directory({ items, current, team, edit, path, projectId }: {
         <div className="story-actions">
           <span className={'priority ' + item.urgency}>{priorities[item.urgency]}</span>
           <span>{item.archived ? 'Archivée' : item.delivered ? 'Livrée' : committed ? 'Sprint actif' : 'Disponible'}</span>
-          {edit && !filtered && <>
+          {edit && !filtered && <div className="story-order">
             <button aria-label={'Monter ' + item.title} disabled={!index || save.isPending}
               onClick={() => change({ swapWith: visible[index - 1].id })}>↑</button>
             <button aria-label={'Descendre ' + item.title} disabled={index === visible.length - 1 || save.isPending}
               onClick={() => change({ swapWith: visible[index + 1].id })}>↓</button>
-          </>}
+          </div>}
         </div>
         <details>
-          <summary>{item.title} · {item.points} points</summary>
+          <summary><img src="/scrumflow/story.svg" alt="" /><span>{item.title}<small>{item.epic || 'Sans epic'}</small></span></summary>
           <p>{item.description || 'Description à préciser'}</p>
           <h3>Critères d’acceptation</h3><p>{item.criteria || 'À préciser'}</p>
           {edit && !item.delivered && !item.archived && <details><summary>Modifier la story</summary>
@@ -166,7 +170,8 @@ function Directory({ items, current, team, edit, path, projectId }: {
             {item.archived ? 'Restaurer' : 'Archiver'}
           </button>}
         </details>
-        <small>{item.epic || 'Sans epic'} · {member?.name ?? 'Sans responsable'}</small>
+        <span className="story-owner">{member?.name ?? 'Sans responsable'}</span>
+        <b>{item.points} pts</b>
       </div>
     })}
   </article>
