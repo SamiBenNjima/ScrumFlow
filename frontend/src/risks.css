@@ -1,3 +1,6 @@
+.risk-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 1rem; align-items: start; }
+.risk-layout > div { min-width: 0; }
+.risk-card details { margin: .6rem 0 0; padding: .65rem; }
 .risk-filters, .risk-toolbar, .risk-step, .risk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
 .risk-filters, .risk-toolbar { margin-bottom: 1rem; }
 .risk-toolbar, .risk-step { justify-content: space-between; }

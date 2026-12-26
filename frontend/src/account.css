@@ -1,9 +1,11 @@
 .account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.account-grid form { max-width: none; gap: .7rem; }
+.account-grid article { min-width: 0; }
 .account-head, .account-actions { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
 .account-head img, .account-head strong { width: 4rem; height: 4rem; object-fit: cover; border-radius: 50%; }
 .account-head strong { display: grid; place-items: center; margin: 0; background: #e1eaff; color: #245cce; }
 .account-head p { margin: .25rem 0; }
-.account-row { display: block; border-top: 1px solid #e1e9f4; margin-top: 1rem; padding: .75rem 0; }
+.account-row { display: block; border-top: 1px solid #e1e9f4; margin-top: .6rem; padding: .5rem 0; }
 .account-row h3 { margin: 0; font-size: 1rem; }
 .account-row p { margin: .25rem 0; }
 .account form .account-check { display: flex; align-items: center; }

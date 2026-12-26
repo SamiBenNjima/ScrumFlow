@@ -25,7 +25,6 @@
 .sprint-form progress { width: 100%; height: .85rem; accent-color: #306dec; }
 .sprint-form progress.overload { accent-color: #d54a48; }
 .layout main { min-width: 0; }
-.layout { max-width: 1360px; }
 body { background: #f3f6fc; }
 header { background: #183153; }
 a:hover, a[aria-current] { color: #225cca; background: #e0eaff; }
@@ -46,7 +45,7 @@ article { border-color: #e1e9f4; }
   border-color: #e3eaf4;
   box-shadow: 0 5px 16px #19365a08;
   border-radius: 15px;
-  padding: 1.35rem;
+  padding: clamp(1rem, 1.5vw, 1.35rem);
   min-width: 0;
 }
 .finance-report h2, .dashboard h2, .expense-history h2 { font-size: 1.1rem; letter-spacing: -.02em; }

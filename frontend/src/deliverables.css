@@ -1,3 +1,5 @@
+.delivery-card .delivery-toolbar { margin: .35rem 0; }
+.delivery-card p { margin: .45rem 0; }
 .delivery-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1rem 0; }
 .delivery-toolbar h2 { margin-right: auto; }
 .delivery-toolbar button { margin: 0; background: #eaf1fc; color: #245cce; }

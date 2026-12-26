@@ -4,17 +4,17 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: .9rem;
-  padding-bottom: 1.2rem;
+  padding-bottom: .65rem;
   border-bottom: 1px solid #dbe4f1;
 }
 .project-context h1 { margin: 0 0 .3rem; font-size: clamp(1.65rem, 3vw, 2.25rem); overflow-wrap: anywhere; }
 .project-context span { color: #526e8a; font-size: .93rem; }
 .project-context a { color: #245cce; background: #e1eaff; font-weight: 600; }
-.section-heading { margin: 1.4rem 0 1rem; font-size: 1.35rem; }
+.section-heading { margin: .9rem 0 .75rem; font-size: 1.35rem; }
 .project-summary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1rem;
+  gap: .85rem;
 }
 .project-summary article {
   grid-column: span 2;
@@ -55,7 +55,7 @@
 .project-summary .budget-ring strong { font-size: 1rem; }
 .project-summary .ring-legend { font-size: .82rem; min-width: 140px; }
 .project-summary .milestones, .project-summary .activity { grid-column: span 3; }
-.milestone, .activity > div { margin-top: .85rem; padding-top: .8rem; border-top: 1px solid #e6edf6; font-size: .93rem; }
+.milestone, .activity > div { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid #e6edf6; font-size: .93rem; }
 .milestone { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .milestone button { margin: 0; font-size: .8rem; }
 .milestone small, .activity small { margin: .25rem 0 0; }
@@ -64,6 +64,6 @@
   .project-summary article { grid-column: span 3; }
   .project-summary .sprint-overview { grid-column: span 6; }
 }
-@media (max-width: 850px) {
+@media (max-width: 650px) {
   .project-summary { display: flex; flex-direction: column; }
 }

@@ -61,6 +61,7 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
   const canEdit = active && auth.hasRealmRole('PO')
   const available = stories.filter(item => !activeSprint?.stories.some(s => s.id === item.id))
   return <section className="backlog">
+    <div className="backlog-top">
     {stories.length > 0 && <Distribution title="Répartition des points" unit=" pts" entries={[
       { label: 'Sprint actif', value: total(activeSprint?.stories ?? []) },
       { label: 'Disponibles', value: total(available) },
@@ -78,6 +79,7 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
         </p>)}
       </details>}
     </article>}
+    </div>
     {canPlan && stories.length > 0 && (!activeSprint || editing) &&
       <SprintForm key={activeSprint?.details.id} stories={stories} projectId={projectId} path={path}
         current={activeSprint} team={team.data} close={() => setEditing(false)} />}

@@ -1,7 +1,7 @@
 .roster-head, .assignment, .roster-stats {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: .8rem;
   flex-wrap: wrap;
 }
 .roster-head, .assignment { justify-content: space-between; }
@@ -10,12 +10,14 @@
 .member-dialog input, .member-dialog select { min-width: 0; width: 100%; }
 .roster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   gap: 1rem;
   margin: 1rem 0;
   align-items: start;
 }
-.roster-grid article { margin: 0; }
+.roster-grid article { margin: 0; padding: 1rem; }
+.roster-grid article p { margin-top: .65rem; }
+.roster-grid article details { margin-top: .65rem; }
 .roster-grid .roster-head { justify-content: start; color: #526782; }
 .roster-grid h2 { color: #142c3a; }
 .initials {

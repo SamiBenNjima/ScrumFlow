@@ -1,3 +1,7 @@
+.backlog-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr)); gap: .9rem; }
+.backlog-top article { min-width: 0; }
+.backlog-top article > p { margin-top: .5rem; }
+.backlog-top details { margin-bottom: 0; }
 .backlog summary { cursor: pointer; color: #245cce; font-weight: 600; }
 .backlog form { max-width: 100%; }
 .backlog textarea { font: inherit; border-radius: 6px; min-height: 5rem; resize: vertical; padding: .6rem; }

@@ -20,9 +20,9 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Budget. Corriger « Imprimer la facture », vérifier le PDF avec référence, projet, date, montant et état. Préserver le téléchargement du justificatif.
 
 ## 6. Mise en page
-- [ ] Adapter la largeur du contenu et les espacements à l’écran. Vérifier les 12 vues à 390, 768 et 1 440 px.
-- [ ] Synthèse, Équipe et Mon compte. Réduire les espaces inutilisés entre les cartes et rendre les informations prioritaires visibles.
-- [ ] Parties prenantes et Risques. Faciliter la lecture des matrices et l’accès aux fiches. Backlog et Livrables. Rapprocher les actions des listes.
+- [x] Adapter la largeur du contenu et les espacements à l’écran. Vérifier les 12 vues à 390, 768 et 1 440 px.
+- [x] Synthèse, Équipe et Mon compte. Réduire les espaces inutilisés entre les cartes et rendre les informations prioritaires visibles.
+- [x] Parties prenantes et Risques. Faciliter la lecture des matrices et l’accès aux fiches. Backlog et Livrables. Rapprocher les actions des listes.
 
 ## 7. Export de rapport
 - [ ] Rapports. Corriger le PDF pour le sprint sélectionné, avec graphiques, dates, stories et rétrospective. Vérifier l’absence de commandes et de pages blanches.

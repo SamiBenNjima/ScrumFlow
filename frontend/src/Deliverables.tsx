@@ -73,12 +73,12 @@ export function Deliverables({ projectId, archived }: { projectId: string; archi
       { label: 'Rejetées', value: items.filter(d => d.status === 'REJETE').length },
       { label: 'Publiées', value: items.filter(d => d.publishedAt).length },
     ]} />}
-    {dev && <article>
-      <h2>Soumettre un livrable</h2>
+    {dev && <details open={!!previous || !items.length}>
+      <summary>Soumettre un livrable</summary>
       {sprints.length ? <Submission key={previous?.id ?? 'new'} previous={previous} sprints={sprints} busy={save.isPending}
         cancel={() => setPrevious(null)} submit={data => save.mutate({ url: path, data })} />
         : <p>Clôturez un sprint pour soumettre une version.</p>}
-    </article>}
+    </details>}
     {save.isError && <p role="alert">{save.error.message}</p>}
     <div className="delivery-toolbar">
       <button aria-pressed={filter === 'En attente de validation'} onClick={() => {

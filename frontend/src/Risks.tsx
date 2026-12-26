@@ -101,13 +101,17 @@ export function Risks({ projectId, teamId, archived }: { projectId: string; team
       </select>
       <button onClick={reset}>Réinitialiser</button>
     </div>
+    <div className="risk-layout">
     <Matrix items={items} selected={cell} select={setCell} />
+    <div>
     <div className="risk-toolbar">
       <h2>Risques du projet · {visible.length} sur {query.data.length}</h2>
       {cell && <button onClick={() => setCell(null)}>Retirer la sélection {cell.probability} × {cell.impact}</button>}
     </div>
     {!visible.length && <p>{query.data.length ? 'Aucun risque dans cette sélection.' : 'Aucun risque déclaré.'}</p>}
     {visible.map(item => <RiskCard key={item.id} item={item} members={members} path={path} manage={!archived && auth.hasRealmRole('SM')} />)}
+    </div>
+    </div>
     {!archived && <article>
       <h2>Déclarer un risque</h2>
       <form onSubmit={e => {

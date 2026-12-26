@@ -1,15 +1,16 @@
 * { box-sizing: border-box; }
 body { margin: 0; color: #142c3a; background: #f4f7fa; font: 16px/1.5 system-ui, sans-serif; }
-header { display: flex; gap: 1rem; align-items: center; padding: 1rem 5%; background: #112f3d; color: white; }
+header { display: flex; gap: 1rem; align-items: center; padding: .85rem clamp(1rem, 3vw, 3rem); background: #112f3d; color: white; }
 strong { margin-right: auto; font-size: 1.35rem; letter-spacing: -.04em; }
 button { border: 0; border-radius: 6px; padding: .6rem 1rem; background: #d9f6ec; color: #0a443c; font: inherit; cursor: pointer; }
-.layout { max-width: 1200px; margin: auto; display: grid; grid-template-columns: 210px 1fr; gap: 3rem; padding: 2.5rem 5%; }
-nav { display: flex; flex-direction: column; gap: .3rem; }
+.layout { max-width: 1680px; margin: auto; display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: clamp(1rem, 2vw, 2rem); padding: 1.25rem clamp(1rem, 3vw, 3rem); }
+nav { display: flex; flex-direction: column; gap: .2rem; align-self: start; }
+nav a { padding: .55rem .8rem; }
 a { padding: .65rem 1rem; border-radius: 6px; color: #365261; text-decoration: none; }
 a:hover, a[aria-current] { background: #d9eee9; color: #005848; }
 a[aria-current] { font-weight: 650; }
 h1 { margin: 0 0 1.4rem; font-size: 2rem; letter-spacing: -.04em; }
-article { background: white; border: 1px solid #dce5e9; border-radius: 12px; padding: 1.6rem; margin-bottom: 1rem; }
+article { background: white; border: 1px solid #dce5e9; border-radius: 12px; padding: clamp(1rem, 1.5vw, 1.35rem); margin-bottom: .85rem; }
 h2 { margin: 0; font-size: 1.25rem; }
 p { color: #49616e; margin-bottom: 0; }
 small { display: block; color: #765321; margin-bottom: .8rem; }
@@ -51,8 +52,8 @@ button:disabled { opacity: .6; cursor: wait; }
   color: #214b8c;
 }
 input { border: 1px solid #9baeb5; border-radius: 6px; padding: .6rem; font: inherit; }
-@media (max-width: 700px) {
+@media (max-width: 850px) {
   .layout { display: block; padding-top: 1rem; }
-  nav { flex-direction: row; overflow-x: auto; white-space: nowrap; margin-bottom: 1.5rem; }
+  nav { flex-direction: row; overflow-x: auto; white-space: nowrap; margin-bottom: .85rem; }
   header { flex-wrap: wrap; }
 }

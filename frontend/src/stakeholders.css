@@ -1,6 +1,8 @@
+.contacts > article { padding-block: 1rem; }
+.contacts > article details { margin: .65rem 0 0; padding: .65rem; }
 .contact-toolbar, .contact-filters { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .contact-toolbar { justify-content: space-between; }
-.contact-filters { margin-bottom: 1.5rem; }
+.contact-filters { margin-bottom: .85rem; }
 .contact-filters input { flex: 1 1 14rem; min-width: 0; }
 .contacts summary { cursor: pointer; font-weight: 600; color: #245cce; }
 .contacts article button { margin: 0; }
