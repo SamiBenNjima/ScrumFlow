@@ -13,10 +13,11 @@ import { board, report } from './SprintViews'
 import { amount, BudgetRing } from './Analytics'
 import routes from '../../contracts/routes.json'
 import { timeline } from './timeline'
+import { instant } from './account'
 import './summary.css'
 
 const date = (day: string) => new Date(day).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
-const dateTime = (instant: string) => new Date(instant).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+const dateTime = instant
 const today = () => new Date().toLocaleDateString('sv-SE')
 
 function usePanel<T>(path: string, schema: z.ZodType<T>) {

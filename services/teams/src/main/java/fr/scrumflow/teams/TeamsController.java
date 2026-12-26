@@ -17,12 +17,13 @@ class TeamsController {
     }
 
     @GetMapping
-    List<Summary> teams() {
+    List<Summary> teams(@RequestHeader(value="X-Teams", defaultValue="*") String scope) {
         return db.sql("""
             SELECT t.id, t.name, COALESCE(string_agg(m.name, ' · ' ORDER BY m.name), '') AS members
             FROM teams t LEFT JOIN members m ON m.team_id = t.id
+            WHERE :scope='*' OR t.id::text=ANY(string_to_array(:scope, ','))
             GROUP BY t.id ORDER BY t.name, t.id
-            """).query(Summary.class).list();
+            """).param("scope", scope).query(Summary.class).list();
     }
 
     @PostMapping

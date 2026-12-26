@@ -70,6 +70,12 @@ class BoardController {
         return left.size() == right.size() && left.containsAll(right);
     }
 
+    @GetMapping("/internal/tasks/{id}/scope")
+    UUID scope(@PathVariable UUID id) {
+        return db.sql("SELECT sprint_id FROM tasks WHERE id=:id").param("id", id).query(UUID.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     @GetMapping("/sprints/{id}/board")
     @Transactional
     Board board(@PathVariable UUID id, @RequestHeader("Authorization") String token) {

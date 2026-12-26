@@ -59,6 +59,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/planning
       DB_USER: planning
+      SCRUMFLOW_ADMIN: ${SCRUMFLOW_ADMIN:-po@scrumflow.test}
+      SCRUMFLOW_STAFF: ${SCRUMFLOW_STAFF:-sm@scrumflow.test,dev@scrumflow.test}
       ARTIFACTS_URL: http://artifacts:8080
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: scrumflow

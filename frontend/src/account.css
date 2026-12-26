@@ -1,0 +1,20 @@
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.account-head, .account-actions { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.account-head img, .account-head strong { width: 4rem; height: 4rem; object-fit: cover; border-radius: 50%; }
+.account-head strong { display: grid; place-items: center; margin: 0; background: #e1eaff; color: #245cce; }
+.account-head p { margin: .25rem 0; }
+.account-row { display: block; border-top: 1px solid #e1e9f4; margin-top: 1rem; padding: .75rem 0; }
+.account-row h3 { margin: 0; font-size: 1rem; }
+.account-row p { margin: .25rem 0; }
+.account form .account-check { display: flex; align-items: center; }
+.account input, .account select { min-width: 0; max-width: 100%; }
+.account article > label { display: grid; gap: .4rem; margin-top: 1rem; }
+.notice { color: white; background: #315477; }
+:root[data-theme=dark] { color-scheme: dark; }
+:root[data-theme=dark] body { background: #101b2d; color: #e7eefc; }
+:root[data-theme=dark] :is(article, details, dialog, select, input, textarea, .project-card, .project-card > a, .board section, .sprint-result) {
+  color: #e7eefc; background: #1e304a; border-color: #405572;
+}
+:root[data-theme=dark] :is(p, small, a, summary, .project-context span, .roster-grid h2, .budget-ring strong) { color: #bed3f0; }
+:root[data-theme=dark] .budget-ring::before { background: #1e304a; }
+:root[data-theme=dark] nav a[aria-current], :root[data-theme=dark] nav a:hover { background: #36527a; color: white; }

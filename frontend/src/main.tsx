@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { auth, logout } from './auth'
 import { PendingResult } from './api'
 import { ProjectSection } from './ProjectSection'
+import { useAccount } from './account'
+import { Account, Notifications } from './Account'
 
 const root = createRoot(document.getElementById('root')!)
 const queryClient = new QueryClient({ defaultOptions: { queries: {
@@ -18,7 +20,12 @@ const role = () => ['PO', 'SM', 'DEV'].find(name => auth.hasRealmRole(name))
 function Navigation() {
   const [params] = useSearchParams()
   const selected = params.get('project')
-  const links = {
+  const english = useAccount().data?.profile.language === 'en'
+  const links = english ? {
+    planning: 'Projects', summary: 'Overview', teams: 'Team', stakeholders: 'Stakeholders',
+    artifacts: 'Backlog', kanban: 'Kanban', reporting: 'Reports', resources: 'Resources',
+    finance: 'Budget', risks: 'Risks', deliverables: 'Deliverables', identity: 'My account',
+  } : {
     planning: 'Projets', summary: 'Synthèse', teams: 'Équipe', stakeholders: 'Parties prenantes',
     artifacts: 'Backlog', kanban: 'Kanban', reporting: 'Rapports', resources: 'Ressources',
     finance: 'Budget', risks: 'Risques', deliverables: 'Livrables', identity: 'Mon compte',
@@ -30,12 +37,21 @@ function Navigation() {
 }
 
 function App() {
+  const account = useAccount()
+  if (account.isError) return <article><p role="alert">{account.error.message}</p>
+    <button onClick={logout}>Déconnexion</button></article>
+  if (!account.data) return <p>Chargement…</p>
+  const { profile } = account.data
+  document.documentElement.lang = profile.language
+  document.documentElement.dataset.zone = profile.timezone
+  document.documentElement.dataset.theme = profile.theme
   return (
     <BrowserRouter>
       <header>
         <strong>ScrumFlow</strong>
         <span>{auth.tokenParsed?.preferred_username} · {role()}</span>
-        <button onClick={logout}>Déconnexion</button>
+        {profile.notifications && <Notifications account={account.data} />}
+        <button onClick={logout}>{profile.language === 'en' ? 'Sign out' : 'Déconnexion'}</button>
       </header>
       <div className="layout">
         <Navigation />
@@ -52,13 +68,7 @@ function App() {
             <Route path="/resources" element={<ProjectSection section="resources" />} />
             <Route path="/finance" element={<ProjectSection section="finance" />} />
             <Route path="/risks" element={<ProjectSection section="risks" />} />
-            <Route path="/identity" element={<><h1>Mon compte</h1>
-              <article>
-                <h2>{auth.tokenParsed?.name}</h2>
-                <p>{auth.tokenParsed?.preferred_username} · {role()}</p>
-                <p>{auth.tokenParsed?.email}</p>
-                <button onClick={() => auth.accountManagement()}>Gérer mon profil et mon mot de passe</button>
-              </article></>} />
+            <Route path="/identity" element={<Account data={account.data} />} />
             <Route path="*" element={<Navigate to="/planning" replace />} />
           </Routes>
         </main>

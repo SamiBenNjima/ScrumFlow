@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { auth } from './auth'
+import { instant } from './account'
 import { request } from './api'
 import { Field } from './Field'
 import { roster } from './Workspace'
@@ -204,7 +205,7 @@ function RiskCard({ item, members, path, manage }: { item: Risk; members: Member
         <b>{entry.previousProbability && entry.previousImpact ? entry.previousProbability + ' × ' + entry.previousImpact + ' → ' : ''}
           {entry.probability} × {entry.impact} · {entry.probability * entry.impact} / 25</b>
         <p>{entry.reason}</p>
-        <small>{new Date(entry.assessedAt).toLocaleString('fr-FR')} · {entry.author}</small>
+        <small>{instant(entry.assessedAt)} · {entry.author}</small>
       </div>)}
       {manage && !item.closed && <form onSubmit={e => {
         e.preventDefault()

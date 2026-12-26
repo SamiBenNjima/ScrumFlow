@@ -5,6 +5,7 @@ import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { request } from './api'
 import { auth } from './auth'
+import { instant } from './account'
 import { Field } from './Field'
 import { roster } from './Workspace'
 import { workingDays, availableDays } from './capacity'
@@ -73,7 +74,7 @@ export function Backlog({ projectId, teamId, active }: { projectId: string; team
       {canPlan && <button onClick={() => setEditing(!editing)}>{editing ? 'Annuler' : 'Modifier le sprint'}</button>}
       {changes.length > 0 && <details><summary>Historique des modifications</summary>
         {changes.map((change, index) => <p key={index}>
-          {new Date(change.changedAt).toLocaleString('fr-FR')} · {change.author} · {change.reason}
+          {instant(change.changedAt)} · {change.author} · {change.reason}
         </p>)}
       </details>}
     </article>}

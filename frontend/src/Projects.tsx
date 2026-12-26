@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { project, getProjects, request } from './api'
 import { auth } from './auth'
+import { useAccount } from './account'
 import { team } from './Workspace'
 import { Field } from './Field'
 import routes from '../../contracts/routes.json'
@@ -110,7 +111,8 @@ export function Projects() {
   const [teamId, setTeamId] = useState('')
   const [sort, setSort] = useState('name')
   const [editor, setEditor] = useState<Project | 'new' | null>(null)
-  const manage = auth.hasRealmRole('PO')
+  const account = useAccount()
+  const manage = auth.hasRealmRole('PO') && account.data?.fullAccess
   const group = new Map(teams.data?.map(t => [t.id, t]))
   const state = useMutation({
     mutationFn: ({ id, action }: { id: string; action: string }) =>

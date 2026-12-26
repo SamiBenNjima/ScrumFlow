@@ -4,6 +4,7 @@ import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { request, NotFound } from './api'
 import { auth } from './auth'
+import { instant } from './account'
 import { Field } from './Field'
 import { budget, expense, CreateBudget, type BudgetData } from './ProjectOperations'
 import { amount, BudgetRing, csvCell, downloadCsv, months, Trend } from './Analytics'
@@ -161,7 +162,7 @@ export function Budget({ projectId, projectName, archived }: { projectId: string
     </article>
     <article>
       <h2>Clôture du budget</h2>
-      {data.events.map((event, index) => <p key={index}>{new Date(event.occurredAt).toLocaleString('fr-FR')} · {event.author} · {event.closed ? 'Clôture' : 'Réouverture'} · {event.reason}</p>)}
+      {data.events.map((event, index) => <p key={index}>{instant(event.occurredAt)} · {event.author} · {event.closed ? 'Clôture' : 'Réouverture'} · {event.reason}</p>)}
       {manage && <details><summary>{data.closed ? 'Réouvrir le budget' : 'Clôturer le budget'}</summary>
         <form onSubmit={e => {
           e.preventDefault()
@@ -263,7 +264,7 @@ function Changes({ url, version }: { url: string; version: number }) {
   })
   if (changes.isError) return <p role="alert">Historique indisponible.</p>
   return <>{changes.data?.map(r => <div key={r.version}>
-    <p>{new Date(r.changedAt).toLocaleString('fr-FR')} · {r.author} · {r.reason}</p>
+    <p>{instant(r.changedAt)} · {r.author} · {r.reason}</p>
     <small>Avant · {date(r.date)} · {r.category} · {amount(r.amount)} · {r.invoice || 'Sans facture'} {r.paid && '· Payée'} {r.filename && '· ' + r.filename}</small>
   </div>)}</>
 }

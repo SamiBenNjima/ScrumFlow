@@ -29,6 +29,12 @@ class DeliverableController {
         this.planning = RestClient.create(url);
     }
 
+    @GetMapping("/internal/deliverables/{id}/scope")
+    UUID scope(@PathVariable UUID id) {
+        return db.sql("SELECT project_id FROM deliverables WHERE id=:id").param("id", id).query(UUID.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     @GetMapping("/projects/{projectId}/deliverables")
     List<Deliverable> list(@PathVariable UUID projectId) {
         return db.sql("""

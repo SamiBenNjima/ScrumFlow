@@ -27,6 +27,10 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/account").hasAnyRole("PO", "SM", "DEV")
+                .requestMatchers(HttpMethod.POST, "/api/v1/account/accept/*").hasAnyRole("PO", "SM", "DEV")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/account/sessions/*").hasAnyRole("PO", "SM", "DEV")
+                .requestMatchers("/api/v1/account/admin/**").hasRole("PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects", "/api/v1/projects/*/stories",
                     "/api/v1/projects/*/budget", "/api/v1/deliverables/*/reject").hasRole("PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/teams", "/api/v1/teams/*/members",

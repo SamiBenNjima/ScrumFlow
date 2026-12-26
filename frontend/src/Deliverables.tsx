@@ -9,6 +9,7 @@ import { useBacklog, type Sprint } from './Backlog'
 import { Distribution } from './Analytics'
 import { attachment, encodeFile, fileBlob } from './attachments'
 import { timeline } from './timeline'
+import { instant } from './account'
 import './deliverables.css'
 
 const delivery = z.object({
@@ -24,7 +25,7 @@ type Delivery = z.infer<typeof delivery>
 type Milestone = z.infer<typeof timeline>['milestones'][number]
 type SprintDetails = Sprint['details']
 type Action = { url: string; data?: object }
-const date = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+const date = instant
 const state = (item: Delivery) => item.publishedAt ? 'Publié' : item.status === 'VALIDE' ? 'Validé' : item.status === 'REJETE' ? 'Rejeté' : 'En attente de validation'
 const show = (node: HTMLDialogElement | null) => { if (node && !node.open) node.showModal() }
 

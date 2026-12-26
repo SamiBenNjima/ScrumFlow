@@ -35,8 +35,13 @@ class ProjectController {
             """;
 
     @GetMapping
-    List<Project> projects() {
-        return database.sql(PROJECTS + " ORDER BY p.name, p.id").query(Project.class).list();
+    List<Project> projects(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt user) {
+        return database.sql(PROJECTS + """
+            WHERE EXISTS (SELECT 1 FROM accounts a WHERE a.subject=:subject AND a.enabled
+                AND (a.full_access OR EXISTS (SELECT 1 FROM project_access x
+                    WHERE x.subject=a.subject AND x.project_id=p.id)))
+            ORDER BY p.name, p.id
+            """).param("subject", user.getSubject()).query(Project.class).list();
     }
 
     @GetMapping("/{id}")
