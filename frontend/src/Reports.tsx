@@ -94,10 +94,10 @@ function SprintReport({ sprint, projectName, projectId, editable }: {
     <article>
       <div className="report-tools">
         <h2>{sprint.goal}</h2>
-        <button onClick={() => window.print()}>Exporter en PDF</button>
+        <button disabled={!progress.data || !notes.data} onClick={() => window.print()}>Exporter en PDF</button>
         <button onClick={exportCsv}>Exporter en CSV</button>
       </div>
-      <h2 className="report-print">{projectName} · {sprint.goal}</h2>
+      <div className="report-print"><small>ScrumFlow · {projectName}</small><h2>{sprint.goal}</h2></div>
       <p>Du {date(sprint.startDate)} au {date(sprint.endDate)} · {sprint.active ? 'Sprint actif' : 'Sprint clôturé'}</p>
       <div className="report-metrics">
         <div><strong>{sprint.committed}</strong> Points engagés</div>

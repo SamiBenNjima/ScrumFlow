@@ -25,7 +25,7 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Parties prenantes et Risques. Faciliter la lecture des matrices et l’accès aux fiches. Backlog et Livrables. Rapprocher les actions des listes.
 
 ## 7. Export de rapport
-- [ ] Rapports. Corriger le PDF pour le sprint sélectionné, avec graphiques, dates, stories et rétrospective. Vérifier l’absence de commandes et de pages blanches.
+- [x] Rapports. Corriger le PDF pour le sprint sélectionné, avec graphiques, dates, stories et rétrospective. Vérifier l’absence de commandes et de pages blanches.
 
 ## 8. Ressources
 - [ ] Ajouter des ordinateurs portables à l’inventaire, avec leurs caractéristiques et leur disponibilité.

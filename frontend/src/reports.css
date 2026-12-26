@@ -28,11 +28,18 @@
 }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body { background: white; font-size: 10pt; }
-  header, nav, main .project-context, main .section-heading, .comparison, .report-tools, .reports form, .reports a, .reports details { display: none; }
+  :root, :root[data-theme=dark] { color-scheme: light; }
+  body, :root[data-theme=dark] body { background: white; font-size: 10pt; color: #183153; }
+  header, nav, main .project-context, main .section-heading, .comparison, .report-tools,
+  .reports form, .reports a, .reports details, .next-action input { display: none; }
   .layout { display: block; max-width: none; padding: 0; }
-  .reports article { margin: 0; padding: .5rem 0; border: none; }
-  .reports h3 { break-after: avoid; }
-  .report-print { display: block; }
+  .reports article, :root[data-theme=dark] .reports article { margin: 0; padding: .4rem 0; border: none; background: white; color: #183153; }
+  .reports p, .reports small, :root[data-theme=dark] .reports :is(p, small) { color: #334a66; margin: .25rem 0; }
+  .reports h2, .reports h3 { break-after: avoid; margin: .4rem 0; }
+  .reports p, .next-action, .report-metrics { break-inside: avoid; }
+  .report-print { display: block; border-bottom: 1px solid #b8c9dd; padding-bottom: .4rem; }
+  .report-metrics { margin: .55rem 0; }
+  .report-metrics strong { font-size: 1.3rem; }
   .report-charts { grid-template-columns: 1fr 1fr; break-inside: avoid; }
+  .report-charts svg { display: block; }
 }
