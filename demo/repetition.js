@@ -43,9 +43,10 @@ async page => {
   await check('Accès et projet', 'Réservation de salles')
   await go('Parties prenantes')
   await visible('Aucune partie prenante.')
+  await page.getByText('Ajouter une partie prenante', { exact: true }).click()
   await field('Nom').fill('Campus Nord')
   await field('E-mail').fill('client@campus-nord.test')
-  await page.getByRole('combobox', { name: 'Intérêt' }).selectOption('ELEVE')
+  await page.getByRole('combobox', { name: 'Intérêt', exact: true }).selectOption('ELEVE')
   await submit('Ajouter', 201)
   await check('Client', 'Campus Nord · Client')
 

@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 4. Parties prenantes
-- Annuaire avec recherche et filtres par type, intérêt et influence.
-- Matrice intérêt–influence interactive.
-- Modifier les coordonnées, archiver, suivre les échanges et la prochaine prise de contact.
-- Relier les attentes aux fonctionnalités et stories.
-
 ## 5. Backlog
 - Liste ordonnée permanente, recherche, filtres et priorités.
 - Fiche avec description, critères d’acceptation, estimation, responsable et epic.

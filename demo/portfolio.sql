@@ -84,13 +84,22 @@ SELECT s.id, jsonb_build_object('sprintId',s.id,'projectId',s.project_id,'goal',
 FROM sprints s JOIN sprint_stories ss ON ss.sprint_id=s.id JOIN stories st ON st.id=ss.story_id
 WHERE s.id IN ('00000611-0000-4000-8000-000000000001','00000612-0000-4000-8000-000000000001') GROUP BY s.id ON CONFLICT DO NOTHING;
 \connect stakeholders
-INSERT INTO stakeholders  VALUES
+INSERT INTO stakeholders (id, project_id, name, type, email, interest, influence) VALUES
 ('00000810-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Académie Horizon','CLIENT','contact@atlas.test','ELEVE','MOYEN'),
 ('00000811-0000-4000-8000-000000000001','00000110-0000-4000-8000-000000000001','Fondation Atlas','SPONSOR','sponsor@atlas.test','ELEVE','ELEVE'),
 ('00000812-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','Atelier Carthage','CLIENT','contact@jasmin.test','ELEVE','MOYEN'),
 ('00000813-0000-4000-8000-000000000001','00000111-0000-4000-8000-000000000001','Fondation Jasmin','SPONSOR','sponsor@jasmin.test','ELEVE','ELEVE'),
 ('00000814-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Maison Olive','CLIENT','contact@oasis.test','ELEVE','MOYEN'),
 ('00000815-0000-4000-8000-000000000001','00000112-0000-4000-8000-000000000001','Fondation Oasis','SPONSOR','sponsor@oasis.test','ELEVE','ELEVE')
+ON CONFLICT DO NOTHING;
+UPDATE stakeholders SET phone='+216 71 000 100', next_contact=CURRENT_DATE + 7
+WHERE id='00000810-0000-4000-8000-000000000001' AND phone IS NULL AND next_contact IS NULL;
+INSERT INTO exchanges (id, stakeholder_id, exchanged_on, channel, notes, author) VALUES
+('00000820-0000-4000-8000-000000000001','00000810-0000-4000-8000-000000000001',CURRENT_DATE - 2,'Réunion','L’académie souhaite remettre un certificat à chaque participant après la formation.','po'),
+('00000821-0000-4000-8000-000000000001','00000811-0000-4000-8000-000000000001',CURRENT_DATE - 1,'Réunion','Le sponsor souhaite suivre le nombre d’inscriptions par session.','po')
+ON CONFLICT DO NOTHING;
+INSERT INTO expectations (id, stakeholder_id, description, feature, story_id, story_title) VALUES
+('00000822-0000-4000-8000-000000000001','00000810-0000-4000-8000-000000000001','Télécharger un certificat nominatif au format PDF.','Certificats de formation','00000410-0000-4000-8000-000000000001','Exporter les certificats')
 ON CONFLICT DO NOTHING;
 \connect finance
 INSERT INTO budgets  VALUES

@@ -36,10 +36,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*", "/api/v1/projects/*/state").hasRole("PO")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/stakeholders/*").hasRole("PO")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/stakeholders/*", "/api/v1/projects/*/stakeholders/*/archive").hasRole("PO")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/risks/*").hasRole("SM")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/projects/*/reservations/*").hasRole("SM")
-                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/stakeholders").hasRole("PO")
+                .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/stakeholders",
+                    "/api/v1/projects/*/stakeholders/*/exchanges", "/api/v1/projects/*/stakeholders/*/expectations").hasRole("PO")
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/milestones").hasAnyRole("PO", "SM")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*/milestones/*").hasAnyRole("PO", "SM")
                 .requestMatchers(HttpMethod.POST, "/api/v1/projects/*/expenses").hasRole("PO")
