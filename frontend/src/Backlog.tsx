@@ -21,7 +21,7 @@ const details = z.object({
     id: z.uuid(), goal: z.string(), startDate: z.iso.date(), endDate: z.iso.date(),
     capacity: z.number().int().positive(),
 })
-const sprint = z.object({
+export const sprint = z.object({
   details,
   stories: z.array(story),
 })
@@ -29,7 +29,7 @@ const backlog = z.object({ stories: z.array(story), activeSprint: sprint.nullabl
   items: z.array(story), changes: z.array(z.object({ reason: z.string(), author: z.string(), changedAt: z.string() })),
 })
 export type Sprint = z.infer<typeof sprint>
-type Story = z.infer<typeof story>
+export type Story = z.infer<typeof story>
 
 function dateAfter(days: number) {
   const date = new Date()
@@ -37,7 +37,7 @@ function dateAfter(days: number) {
   return date.toLocaleDateString('sv-SE')
 }
 
-function total(stories: Story[]) {
+export function total(stories: Story[]) {
   return stories.reduce((sum, item) => sum + item.points, 0)
 }
 
@@ -207,6 +207,7 @@ function SprintForm({ stories, projectId, path, current, team, close }: {
 }) {
   const cache = useQueryClient()
   const [ids, setIds] = useState<string[]>(current?.stories.map(s => s.id) ?? [])
+  const [previousIds] = useState(() => current?.stories.map(s => s.id))
   const [capacity, setCapacity] = useState(current?.details.capacity ?? 8)
   const [startDate, setStartDate] = useState(current?.details.startDate ?? dateAfter(0))
   const [endDate, setEndDate] = useState(current?.details.endDate ?? dateAfter(13))
@@ -227,7 +228,7 @@ function SprintForm({ stories, projectId, path, current, team, close }: {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
-    start.mutate({ ...fields, capacity, storyIds: selected.map(s => s.id) })
+    start.mutate({ ...fields, capacity, previousIds, storyIds: selected.map(s => s.id) })
   }
 
   return <article>

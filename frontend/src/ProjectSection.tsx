@@ -60,7 +60,8 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'teams' && <Team key={project.id} projectId={project.id} archived={project.archived} path={routes.teams + '/' + project.teamId} />}
       {section === 'stakeholders' && <Stakeholders key={project.id} projectId={project.id} archived={project.archived} />}
       {section === 'artifacts' && <Backlog teamId={project.teamId} key={project.id} projectId={project.id} active={!project.archived && project.status === 'ACTIF'} />}
-      {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id} />}
+      {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id}
+        active={!project.archived && project.status === 'ACTIF'} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} archived={project.archived} />}
       {section === 'finance' && <Budget key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+import routes from '../../contracts/routes.json'
 import { request } from './api'
 import { roster } from './Workspace'
 import { auth } from './auth'
-import { useBacklog } from './Backlog'
+import { sprint, total, useBacklog, type Sprint, type Story } from './Backlog'
 import { Distribution } from './Analytics'
 import { board, card, columns } from './SprintViews'
 import { Field } from './Field'
@@ -20,18 +21,23 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 const date = (iso: string) => iso.split('-').reverse().join('/')
 const show = (node: HTMLDialogElement | null) => { if (node && !node.open) node.showModal() }
 
-export function Kanban({ projectId, teamId }: { projectId: string; teamId: string }) {
+export function Kanban({ projectId, teamId, active }: { projectId: string; teamId: string; active: boolean }) {
   const query = useBacklog(projectId)
   if (query.isPending) return <p>Chargement…</p>
   if (query.isError) return <p role="alert">Impossible de charger le sprint.</p>
-  const active = query.data.activeSprint
-  if (!active) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
-  return <Board key={active.details.id} projectId={projectId} teamId={teamId} id={active.details.id} goal={active.details.goal} />
+  const current = query.data.activeSprint
+  if (!current) return <p>Aucun sprint actif. <Link to={'/reporting?project=' + projectId}>Voir les rapports</Link></p>
+  const available = query.data.stories.filter(item => !current.stories.some(s => s.id === item.id))
+  return <Board key={current.details.id} projectId={projectId} teamId={teamId} current={current}
+    available={available} canAdd={active && auth.hasRealmRole('PO')} />
 }
 
 type Write = { url: string; data?: object; method?: 'POST' | 'PATCH' | 'DELETE' }
 
-function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: string; id: string; goal: string }) {
+function Board({ projectId, teamId, current, available, canAdd }: {
+  projectId: string; teamId: string; current: Sprint; available: Story[]; canAdd: boolean
+}) {
+  const { id, goal } = current.details
   const cache = useQueryClient()
   const path = '/sprints/' + id
   const teamPath = '/teams/' + teamId
@@ -45,6 +51,7 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
   const [dragging, setDragging] = useState('')
   const [selected, setSelected] = useState('')
   const [review, setReview] = useState(false)
+  const [adding, setAdding] = useState(false)
   const save = useMutation({
     mutationFn: ({ url, data, method = 'PATCH' }: Write) =>
       request(url, url.endsWith('/status') ? card.omit({ subtasks: true }) : z.null(), undefined, { method, data }),
@@ -75,6 +82,13 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
       t.title.toLowerCase().includes(search.trim().toLowerCase())
   })
   const detail = tasks.find(t => t.id === selected)
+  const resetFilters = () => {
+    setSearch('')
+    setPriority('')
+    setOwner('')
+    setFilter('')
+    setMine(false)
+  }
   const move = (task: Task, status: Status) => {
     if (!movable || status === task.status) return
     save.mutate({ url: '/tasks/' + task.id + '/status', data: { status } }, {
@@ -85,7 +99,12 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
     <Distribution points title={goal} unit=" pts" entries={statuses.map(status => ({
       label: columns[status], value: tasks.filter(t => t.status === status).reduce((sum, t) => sum + t.points, 0),
     }))} />
-    <h2>Tableau du sprint</h2>
+    <div className="kanban-heading">
+      <h2>Tableau du sprint</h2>
+      {canAdd && !frozen && <button className="primary" onClick={() => setAdding(true)}>Ajouter une tâche</button>}
+    </div>
+    {adding && canAdd && !frozen && <AddTask projectId={projectId} current={current} available={available}
+      dismiss={() => setAdding(false)} added={() => { resetFilters(); setAdding(false) }} />}
     <div className="kanban-filters">
       <button aria-pressed={mine} onClick={() => { setMine(!mine); setOwner('') }}>Mes tâches</button>
       <input type="search" aria-label="Rechercher une tâche" placeholder="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} />
@@ -100,7 +119,7 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
       <select aria-label="Filtrer par suivi" value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="">Tous les suivis</option><option value="blocked">Bloquées</option><option value="late">En retard</option>
       </select>
-      <button onClick={() => { setSearch(''); setPriority(''); setOwner(''); setFilter(''); setMine(false) }}>Réinitialiser</button>
+      <button onClick={resetFilters}>Réinitialiser</button>
     </div>
     {mine && !me && <p>Associez votre compte à votre fiche dans <Link to={'/teams?project=' + projectId}>Équipe</Link> pour voir vos tâches.</p>}
     <p role="status">{visible.length} sur {tasks.length} tâches{dev && !frozen && ' · Glissez une carte ou utilisez ← et → sur son titre.'}</p>
@@ -169,6 +188,67 @@ function Board({ projectId, teamId, id, goal }: { projectId: string; teamId: str
       </div>
     </dialog>}
   </section>
+}
+
+function AddTask({ projectId, current, available, dismiss, added }: {
+  projectId: string; current: Sprint; available: Story[]; dismiss: () => void; added: () => void
+}) {
+  const cache = useQueryClient()
+  const { id, goal, capacity, startDate, endDate } = current.details
+  const [newId] = useState(() => crypto.randomUUID())
+  const [storyId, setStoryId] = useState('')
+  const [estimate, setEstimate] = useState(1)
+  const existing = available.find(item => item.id === storyId)
+  const used = total(current.stories)
+  const projected = used + (existing?.points ?? estimate)
+  const add = useMutation({
+    mutationFn: (data: object) => request(routes.planning + '/' + projectId + '/sprints/' + id + '/tasks',
+      sprint, undefined, { method: 'POST', data }),
+    onSuccess: async () => {
+      await cache.invalidateQueries()
+      added()
+    },
+    onError: () => cache.invalidateQueries({ queryKey: [routes.artifacts.replace('{id}', projectId)] }),
+  })
+  return <dialog className="project-dialog task-dialog" ref={show} aria-label="Ajouter une tâche"
+    onCancel={event => { if (add.isPending) event.preventDefault(); else dismiss() }}>
+    <h2>Ajouter une tâche</h2>
+    <p><b>Sprint actif</b> · {goal}</p>
+    <p>{date(startDate)} – {date(endDate)} · {used} / {capacity} points engagés</p>
+    <form onChange={() => add.reset()} onSubmit={event => {
+      event.preventDefault()
+      if (projected > capacity || add.isPending || (storyId && !existing)) return
+      const fields = new FormData(event.currentTarget)
+      add.mutate(existing ? { storyId } : {
+        storyId: newId,
+        draft: { title: fields.get('title'), points: estimate, description: fields.get('description') },
+      })
+    }}>
+      {available.length > 0 && <label>Story du backlog
+        <select value={storyId} onChange={event => setStoryId(event.target.value)} disabled={add.isPending}>
+          <option value="">Créer une nouvelle story</option>
+          {available.map(item => <option key={item.id} value={item.id}>{item.title} · {item.points} pts</option>)}
+        </select>
+      </label>}
+      {!storyId && <>
+        <Field name="title" label="Titre de la tâche" required maxLength={200} pattern=".*\S.*" disabled={add.isPending} />
+        <Field name="points" label="Estimation en points" required type="number" min={1} max={100}
+          value={estimate || ''} onChange={event => setEstimate(Number(event.target.value))} disabled={add.isPending} />
+        <label>Description<textarea name="description" maxLength={4000} disabled={add.isPending} /></label>
+      </>}
+      {storyId && !existing && <p role="alert">Cette story n’est plus disponible. Choisissez une autre story.</p>}
+      <output aria-live="polite" className={projected > capacity ? 'overload' : ''}>
+        Après ajout · {projected} / {capacity} points
+        {projected > capacity && ' · Dépassement de ' + (projected - capacity) + ' points'}
+      </output>
+      {projected > capacity && <Link to={'/artifacts?project=' + projectId}>Modifier le sprint dans le backlog</Link>}
+      {add.isError && <p role="alert">{add.error.message}</p>}
+      <div className="kanban-actions">
+        <button type="button" disabled={add.isPending} onClick={dismiss}>Annuler</button>
+        <button disabled={add.isPending || projected > capacity || (storyId ? !existing : !estimate)}>Ajouter au sprint</button>
+      </div>
+    </form>
+  </dialog>
 }
 
 function TaskDetails({ item, team, owner, projectId, teamPath, edit, assign, busy, error, write, dismiss }: {
