@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { auth } from './auth'
 import { request } from './api'
 import { Field } from './Field'
-import { Form, useOperation } from './ProjectOperations'
+import { useOperation } from './ProjectOperations'
+import { useState } from 'react'
 import { member, roster } from './Workspace'
 import { useBacklog } from './Backlog'
 import { board } from './SprintViews'
@@ -35,6 +36,7 @@ function Role({ value = 'DEV' }: { value?: string }) {
 type Change = { url: string; data?: object; method?: 'POST' | 'PATCH' | 'DELETE' }
 
 export function Team({ path, projectId, archived }: { path: string; projectId: string; archived: boolean }) {
+  const [adding, setAdding] = useState(false)
   const cache = useQueryClient()
   const operation = useOperation(path, roster, member, path + '/members')
   const { query } = operation
@@ -70,12 +72,29 @@ export function Team({ path, projectId, archived }: { path: string; projectId: s
   return <section className="roster">
     <div className="roster-head">
       <h2>{name} · {members.length} membres</h2>
-      {manage && <details><summary>Ajouter un membre</summary>
-        <Form operation={operation} button="Ajouter le membre">
-          <Field label="Nom du membre" name="name" required maxLength={100} />
+      {manage && <button className="primary" onClick={() => { operation.save.reset(); setAdding(true) }}>Ajouter un membre</button>}
+      {adding && <dialog className="project-dialog member-dialog" aria-label="Ajouter un membre"
+        ref={node => { if (node && !node.open) node.showModal() }}
+        onCancel={event => { if (operation.save.isPending) event.preventDefault(); else setAdding(false) }}>
+        <h2>Ajouter un membre</h2>
+        <p>Équipe {name}</p>
+        <form onSubmit={event => {
+          event.preventDefault()
+          const data = Object.fromEntries(new FormData(event.currentTarget))
+          operation.save.mutate(data, { onSuccess: () => {
+            cache.invalidateQueries({ queryKey: ['/teams'] })
+            setAdding(false)
+          } })
+        }}>
+          <Field label="Nom du membre" name="name" required maxLength={100} pattern=".*\\S.*" autoFocus />
           <Role />
-        </Form>
-      </details>}
+          {operation.save.isError && <p role="alert">{operation.save.error.message}</p>}
+          <div className="project-actions">
+            <button type="button" disabled={operation.save.isPending} onClick={() => setAdding(false)}>Annuler</button>
+            <button className="primary" disabled={operation.save.isPending}>Ajouter le membre</button>
+          </div>
+        </form>
+      </dialog>}
     </div>
     <article className="roster-overview">
       <h2>Disponibilité de l’équipe</h2>

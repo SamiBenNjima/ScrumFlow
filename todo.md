@@ -6,7 +6,7 @@ Référence de test **Portail de formation**. Vérifier sur bureau et mobile. Co
 - [x] Depuis chaque domaine, « Changer de projet » ouvre Projets. La carte choisie ramène au domaine de départ. Supprimer le sélecteur redondant.
 
 ## 2. Équipe
-- [ ] Ouvrir « Ajouter un membre » dans une fenêtre dédiée, avec validation, annulation et retour au tableau. Vérifier le rôle et le nom sur mobile.
+- [x] Ouvrir « Ajouter un membre » dans une fenêtre dédiée, avec validation, annulation et retour au tableau. Vérifier le rôle et le nom sur mobile.
 
 ## 3. Filtres
 - [ ] Projets, Backlog, Kanban et Livrables. Ajouter une remise à zéro explicite, y compris pour la file de validation et « Mes tâches ».

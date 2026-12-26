@@ -5,7 +5,9 @@
   flex-wrap: wrap;
 }
 .roster-head, .assignment { justify-content: space-between; }
-.roster-head details { margin: .5rem 0; }
+.member-dialog .project-actions { flex-wrap: wrap; }
+.member-dialog .project-actions button { padding: .65rem 1rem; font-size: .95rem; }
+.member-dialog input, .member-dialog select { min-width: 0; width: 100%; }
 .roster-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
