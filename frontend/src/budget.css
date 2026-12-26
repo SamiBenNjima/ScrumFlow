@@ -1,0 +1,32 @@
+.finance-filters, .finance-metrics, .expense-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.finance-filters { margin: 1rem 0; align-items: end; }
+.finance-filters label { display: grid; gap: .3rem; }
+.finance-filters button, .expense-row button, .finance-report .chart-head button { margin: 0; }
+.finance-metrics div { flex: 1 1 10rem; color: #526681; font-size: .9rem; }
+.finance-metrics strong { display: block; font-size: 1.4rem; color: #245cce; }
+.budget-line { padding: .9rem 0; border-bottom: 1px solid #e1e9f4; font-size: .9rem; }
+.budget-line > div { margin: .35rem 0; }
+.budget-line .bar-track { margin-top: .2rem; height: .45rem; }
+.budget-line .bar-track.actual div { background: #009479; }
+.budget-line small { color: #526681; margin: .4rem 0 0; }
+.budget-line p { margin: .25rem 0 0; }
+.forecast-alert { color: #88560f; }
+.expense-row { border-top: 1px solid #e1e9f4; margin-top: .8rem; padding-top: .8rem; }
+.expense-row > div { flex: 1 1 15rem; }
+.expense-row p { margin: .25rem 0; }
+.expense-row details { flex-basis: 100%; margin: 0; }
+.finance-report summary { color: #245cce; font-weight: 600; cursor: pointer; }
+.finance-report .expense-editor input, .finance-report select { min-width: 0; max-width: 100%; }
+.expense-editor .check { display: flex; align-items: center; gap: .6rem; }
+.expense-editor .dismiss { margin-top: .8rem; }
+.invoice-total, .invoice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.invoice-total { padding: 1rem 0; border-block: 1px solid #e1e9f4; }
+.invoice-total strong { margin: 0; color: #245cce; }
+.invoice { overflow-wrap: anywhere; }
+@media print {
+  body:has(.invoice[open]) header, body:has(.invoice[open]) nav, main:has(.invoice[open]) > :not(.finance-report),
+  .finance-report:has(.invoice[open]) > :not(.invoice), .invoice-actions { display: none; }
+  .invoice[open] { position: static; width: 100%; max-width: none; padding: 0; }
+  .invoice::backdrop { background: white; }
+  .layout:has(.invoice[open]) { display: block; }
+}

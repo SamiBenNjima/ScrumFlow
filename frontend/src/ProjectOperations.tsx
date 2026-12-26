@@ -1,17 +1,23 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import routes from '../../contracts/routes.json'
 import { auth } from './auth'
-import { request, NotFound } from './api'
+import { request } from './api'
 import { Field } from './Field'
-import { FinanceReport, amount, RiskMatrix } from './Analytics'
+import { RiskMatrix } from './Analytics'
 
 type Props = { projectId: string }
-const expense = z.object({ id: z.uuid(), category: z.string(), amount: z.number(), date: z.iso.date() })
+export const expense = z.object({
+  id: z.uuid(), category: z.string(), amount: z.number(), date: z.iso.date(),
+  author: z.string(), invoice: z.string().nullable(), paid: z.boolean(),
+  filename: z.string().nullable(), cancelled: z.boolean(), version: z.number(),
+})
 export const budget = z.object({
   currency: z.literal('TND'), initialAmount: z.number(), spent: z.number(),
-  remaining: z.number(), expenses: z.array(expense),
+  remaining: z.number(), expenses: z.array(expense), closed: z.boolean(),
+  lines: z.array(z.object({ category: z.string(), planned: z.number() })),
+  events: z.array(z.object({ closed: z.boolean(), reason: z.string(), author: z.string(), occurredAt: z.string() })),
 })
 export type BudgetData = z.infer<typeof budget>
 export const risk = z.object({
@@ -53,55 +59,7 @@ export function Form({ operation, button, children }: {
   </form>
 }
 
-export function Budget({ projectId }: Props) {
-  const operation = useOperation(routes.finance.replace('{id}', projectId), budget, expense,
-    routes.expenses.replace('{id}', projectId))
-  const { query } = operation
-  if (query.isPending) return <p>Chargement…</p>
-  if (query.error instanceof NotFound && auth.hasRealmRole('PO')) {
-    return <CreateBudget path={routes.finance.replace('{id}', projectId)} />
-  }
-  if (query.isError) return <p role="alert">Budget indisponible pour ce projet.</p>
-  const { expenses } = query.data
-  return <>
-    <FinanceReport data={query.data} projectId={projectId} />
-    {auth.hasRealmRole('PO') && <article>
-      <h2>Enregistrer une dépense</h2>
-      <Form operation={operation} button="Enregistrer">
-        <Field label="Catégorie" name="category" maxLength={120} required />
-        <Field label="Montant (DT)" name="amount" type="number" min="0.001" step="0.001" required />
-      </Form>
-    </article>}
-    <ExpenseHistory expenses={expenses} />
-  </>
-}
-
-function ExpenseHistory({ expenses }: { expenses: BudgetData['expenses'] }) {
-  const [page, setPage] = useState(0)
-  const [filter, setFilter] = useState('')
-  const rows = expenses.filter(row => row.category.toLowerCase().includes(filter.trim().toLowerCase()))
-  const count = Math.ceil(rows.length / 10)
-  const current = Math.min(page, Math.max(0, count - 1))
-  return <article className="expense-history">
-    <div className="chart-head"><h2>Historique des dépenses</h2>
-      <input type="search" placeholder="Filtrer par catégorie" aria-label="Filtrer par catégorie"
-        value={filter} onChange={e => { setFilter(e.target.value); setPage(0) }} />
-    </div>
-    {!rows.length ? <p>Aucune dépense.</p> : <table>
-      <thead><tr><th>Date</th><th>Catégorie</th><th>Montant</th></tr></thead>
-      <tbody>{rows.slice(current * 10, current * 10 + 10).map(item => <tr key={item.id}>
-        <td>{item.date.split('-').reverse().join('/')}</td><td>{item.category}</td><td>{amount(item.amount)}</td>
-      </tr>)}</tbody>
-    </table>}
-    {count > 1 && <div className="pages">
-      <button disabled={!current} onClick={() => setPage(current - 1)}>Précédent</button>
-      <span>{current + 1} / {count}</span>
-      <button disabled={current + 1 >= count} onClick={() => setPage(current + 1)}>Suivant</button>
-    </div>}
-  </article>
-}
-
-function CreateBudget({ path }: { path: string }) {
+export function CreateBudget({ path }: { path: string }) {
   const cache = useQueryClient()
   const save = useMutation({
     mutationFn: (data: object) => request(path, budget, undefined, { method: 'POST', data }),

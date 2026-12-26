@@ -78,25 +78,25 @@ export function Bars({ entries, format = String, scale }: {
   </div>
 }
 
-function months(expenses: BudgetData['expenses'], size: number) {
-  const now = new Date()
+export function months(expenses: BudgetData['expenses'], from: string, to: string) {
   const totals = new Map<string, number>()
-  for (const expense of expenses) {
-    const key = expense.date.slice(0, 7)
-    totals.set(key, (totals.get(key) ?? 0) + Math.round(expense.amount * 1000))
+  for (const row of expenses) {
+    const key = row.date.slice(0, 7)
+    totals.set(key, (totals.get(key) ?? 0) + Math.round(row.amount * 1000))
   }
-  return Array.from({ length: size }, (_, i) => {
-    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - size + i + 1, 1))
-    const key = month.toISOString().slice(0, 7)
-    const label = month.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' })
-    return { key, label, value: (totals.get(key) ?? 0) / 1000 }
-  })
+  const first = (from || expenses.at(-1)?.date || to).slice(0, 7)
+  const last = to.slice(0, 7)
+  const keys = [...new Set([first, ...totals.keys(), last])].sort()
+  return keys.map(key => ({
+    key, label: new Date(key + '-01').toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' }),
+    value: (totals.get(key) ?? 0) / 1000,
+  }))
 }
 
-function Trend({ data }: { data: ReturnType<typeof months> }) {
+export function Trend({ data }: { data: ReturnType<typeof months> }) {
   const [index, select] = useState<number | null>(null)
   const peak = Math.max(1, ...data.map(row => row.value))
-  const x = (i: number) => 100 * i / (data.length - 1)
+  const x = (i: number) => data.length === 1 ? 50 : 100 * i / (data.length - 1)
   const y = (value: number) => 100 - 90 * value / peak
   const points = data.map((row, i) => x(i) + ',' + y(row.value)).join(' ')
   const current = data[index ?? data.length - 1] ?? data[data.length - 1]
@@ -113,21 +113,12 @@ function Trend({ data }: { data: ReturnType<typeof months> }) {
         onClick={() => select(i)} style={{ left: x(i) + '%', top: y(row.value) + '%' }} />)}
     </div>
     <div className="months">{data.map((row, i) => <span key={row.key}
-      style={{ left: x(i) + '%' }}>{data.length === 6 || i % 2 === 1 ? row.label : ''}</span>)}</div>
+      style={{ left: x(i) + '%' }}>{i % Math.ceil(data.length / 6) === 0 ? row.label : ''}</span>)}</div>
   </>
 }
 
 export function csvCell(value: string) {
   return '"' + (/^[\s]*[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
-}
-
-function exportReport(data: BudgetData, projectId: string) {
-  const money = (value: number) => value.toFixed(3).replace('.', ',')
-  const lines = ['Budget initial (DT);Dépenses (DT);Solde (DT)',
-    [data.initialAmount, data.spent, data.remaining].map(money).join(';'), '',
-    'Date UTC;Catégorie;Montant (DT)',
-    ...data.expenses.map(row => [row.date, csvCell(row.category), money(row.amount)].join(';'))]
-  downloadCsv('budget-' + projectId, lines)
 }
 
 export function downloadCsv(filename: string, lines: string[]) {
@@ -137,39 +128,4 @@ export function downloadCsv(filename: string, lines: string[]) {
   link.download = filename + '.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-export function FinanceReport({ data, projectId }: { data: BudgetData; projectId: string }) {
-  const [period, setPeriod] = useState(6)
-  const categories = new Map<string, number>()
-  for (const expense of data.expenses) {
-    categories.set(expense.category, (categories.get(expense.category) ?? 0) + Math.round(expense.amount * 1000))
-  }
-  const entries = Array.from(categories, ([label, value]) => ({ label, value: value / 1000 }))
-    .sort((a, b) => b.value - a.value)
-  return <section className="finance-report">
-    <article className="finance-totals">
-      <div>
-        <h2>Solde · {amount(data.remaining)}</h2>
-        <p>Budget initial · {amount(data.initialAmount)}</p>
-        <p>Dépenses · {amount(data.spent)}</p>
-        {data.remaining < 0 && <p role="alert">Dépassement de {amount(-data.remaining)}</p>}
-        <button onClick={() => exportReport(data, projectId)}>Exporter le rapport CSV</button>
-      </div>
-      <BudgetRing data={data} legend={false} />
-    </article>
-    {entries.length > 0 && <div className="analytics-grid">
-      <article>
-        <div className="chart-head"><h2>Dépenses mensuelles</h2>
-          <select aria-label="Période" value={period} onChange={e => setPeriod(Number(e.target.value))}>
-            <option value={6}>6 mois</option><option value={12}>12 mois</option>
-          </select>
-        </div>
-        <Trend key={period} data={months(data.expenses, period)} />
-      </article>
-      <article><h2>Par catégorie</h2><p>Toutes les dépenses</p>
-        <Bars entries={entries} format={amount} />
-      </article>
-    </div>}
-  </section>
 }

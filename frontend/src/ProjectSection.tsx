@@ -8,7 +8,8 @@ import { getProjects, request } from './api'
 import { Backlog } from './Backlog'
 import { Reports } from './Reports'
 import { Kanban } from './Kanban'
-import { Budget, Risks } from './ProjectOperations'
+import { Risks } from './ProjectOperations'
+import { Budget } from './Budget'
 import { Resources } from './Resources'
 import { Deliverables } from './Deliverables'
 import { ProjectSummary } from './ProjectSummary'
@@ -71,7 +72,7 @@ export function ProjectSection({ section }: { section: keyof typeof titles }) {
       {section === 'kanban' && <Kanban key={project.id} teamId={project.teamId} projectId={project.id} />}
       {section === 'reporting' && <Reports key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}
       {section === 'resources' && <Resources key={project.id} projectId={project.id} archived={project.archived} />}
-      {section === 'finance' && <Budget key={project.id} projectId={project.id} />}
+      {section === 'finance' && <Budget key={project.id} projectId={project.id} projectName={project.name} archived={project.archived} />}
       {section === 'risks' && <Risks key={project.id} projectId={project.id} />}
       {section === 'deliverables' && <Deliverables key={project.id} projectId={project.id} />}
       {section === 'summary' && <ProjectSummary key={project.id} projectId={project.id}

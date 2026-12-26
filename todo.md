@@ -4,12 +4,6 @@ Retirer chaque point après vérification. Supprimer ce fichier quand toutes les
 
 Projet de référence pour les prochaines étapes et les tests — **Portail de formation**.
 
-## 9. Budget
-- Filtres communs aux graphiques, à l’historique et à l’export.
-- Comparaison prévu/réel par poste, prévisions et alertes.
-- Date réelle, auteur, justificatif et référence de facture.
-- Corrections historisées, facturation et clôture.
-
 ## 10. Risques
 - Matrice interactive avec accès aux risques de chaque case.
 - Filtres par criticité, responsable et état, dont « En traitement ».

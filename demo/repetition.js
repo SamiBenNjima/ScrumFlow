@@ -132,6 +132,7 @@ async page => {
   await check('Validation', 'Soumis par dev · Validé par po')
   await go('Budget')
   await visible('Solde · 1 000 DT')
+  await button('Enregistrer une dépense').click()
   await field('Catégorie').fill('Matériel')
   await field('Montant (DT)').fill('120')
   await submit('Enregistrer', 201)

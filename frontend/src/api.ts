@@ -38,6 +38,8 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
   if (response.status === 409) {
     if (path.startsWith('/teams/')) throw new Error('Conflit dans l’équipe. Vérifiez le compte, les dates ou les affectations.')
     if (path.endsWith('/state')) throw new Error('Clôturez le sprint actif avant de terminer ou d’archiver le projet.')
+    if (path.endsWith('/budget/lines')) throw new Error('La répartition dépasse le budget initial ou le budget est clôturé.')
+    if (path.includes('/expenses') || path.endsWith('/budget/state')) throw new Error('Budget clôturé, référence déjà utilisée ou dépense modifiée. Actualisez les données.')
     if (path.endsWith('/budget')) throw new Error('Un budget existe déjà.')
     if (path.endsWith('/reject')) throw new Error('Ce livrable a déjà été traité.')
     if (path.endsWith('/deliverables')) throw new Error('Cette version existe déjà pour ce projet.')
