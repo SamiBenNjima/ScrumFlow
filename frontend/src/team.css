@@ -42,3 +42,10 @@
 .roster select, .roster input { min-width: 0; max-width: 100%; }
 .roster .remove { background: #fff0ef; color: #9b2e2a; }
 .assignment { border-top: 1px solid #e1e9f4; padding: 1rem 0; margin-top: .5rem; }
+.team-chat { padding: 16px; border: 1px solid #dce3ec; border-radius: 12px; }
+.team-chat summary { cursor: pointer; font-weight: 600; }
+.team-chat [role="log"] { display: flex; flex-direction: column-reverse; max-height: 320px; overflow: auto; }
+.team-chat article { padding: 12px 0; border-top: 1px solid #dce3ec; }
+.team-chat p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; }
+.team-chat form { display: flex; gap: 12px; align-items: center; }
+.team-chat textarea { flex: 1; min-width: 0; padding: 10px; }

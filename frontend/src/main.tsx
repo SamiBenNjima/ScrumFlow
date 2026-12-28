@@ -8,7 +8,7 @@ import { PendingResult, request } from './api'
 import { team } from './Workspace'
 import { z } from 'zod'
 import { ProjectSection, useSelectedProject } from './ProjectSection'
-import { useAccount } from './account'
+import { useAccount } from './accountApi'
 import { Account, Notifications } from './Account'
 import './design.css'
 

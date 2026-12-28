@@ -9,7 +9,7 @@ import { useBacklog, type Sprint } from './Backlog'
 import { Distribution } from './Analytics'
 import { attachment, encodeFile, fileBlob } from './attachments'
 import { timeline } from './timeline'
-import { instant } from './account'
+import { instant } from './accountApi'
 import './deliverables.css'
 
 const delivery = z.object({

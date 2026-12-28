@@ -38,6 +38,7 @@ public class SecurityConfig {
                     "/api/v1/teams/*/members/*/absences", "/api/v1/teams/*/members/*/remove",
                     "/api/v1/teams/*/tasks/*").hasRole("SM")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/teams/*/members/*/absences/*").hasRole("SM")
+                .requestMatchers(HttpMethod.POST, "/api/v1/teams/*/messages").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.POST, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/teams/*/members/*/link").hasAnyRole("SM", "PO", "DEV")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/projects/*", "/api/v1/projects/*/state").hasRole("PO")

@@ -35,6 +35,48 @@ function Role({ value = 'DEV' }: { value?: string }) {
 
 type Change = { url: string; data?: object; method?: 'POST' | 'PATCH' | 'DELETE' }
 
+const messages = z.array(z.object({
+  id: z.number(), author: z.string(), role: z.enum(['DEV', 'SM', 'PO']),
+  body: z.string(), sentAt: z.string(),
+}))
+
+function TeamChat({ url, archived }: { url: string; archived: boolean }) {
+  const [body, setBody] = useState('')
+  const [open, setOpen] = useState(false)
+  const history = useQuery({
+    queryKey: [url, auth.subject], enabled: open, refetchInterval: 5000, retry: false,
+    queryFn: ({ signal }) => request(url, messages, signal),
+  })
+  const send = useMutation({
+    mutationFn: () => request(url, z.null(), undefined, { method: 'POST', data: { body } }),
+    onSuccess: () => {
+      setBody('')
+      void history.refetch()
+    },
+  })
+  return <details className="team-chat" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Discussion d’équipe</summary>
+    {history.isError ? <p role="alert">Discussion indisponible.</p> : <>
+      <div role="log" aria-label="Messages de l’équipe" tabIndex={0}>
+        {history.data?.length === 0 && <p>Envoyez le premier message.</p>}
+        {history.data?.map(message => <article key={message.id}>
+          <strong>{message.author}</strong> · {roles[message.role]} · {new Date(message.sentAt).toLocaleString('fr-FR')}
+          <p>{message.body}</p>
+        </article>)}
+      </div>
+      {!archived && <form onSubmit={event => {
+        event.preventDefault()
+        if (body.trim() && !send.isPending) send.mutate()
+      }}>
+        <textarea aria-label="Message" placeholder="Votre message" maxLength={2000}
+          disabled={send.isPending} value={body} onChange={event => setBody(event.target.value)} />
+        <button className="primary" disabled={!body.trim() || send.isPending}>Envoyer</button>
+      </form>}
+      {send.isError && <p role="alert">Envoi impossible. Réessayez.</p>}
+    </>}
+  </details>
+}
+
 export function Team({ path, projectId, archived }: { path: string; projectId: string; archived: boolean }) {
   const [adding, setAdding] = useState(false)
   const cache = useQueryClient()
@@ -70,6 +112,7 @@ export function Team({ path, projectId, archived }: { path: string; projectId: s
     return { person, periods, capacity, work, away: absent(day(new Date())) }
   })
   return <section className="roster">
+    {linked && <TeamChat key={path} url={path + '/messages'} archived={archived} />}
     <div className="roster-head">
       <h2>{name} · {members.length} membres</h2>
       {manage && <button className="primary" onClick={() => { operation.save.reset(); setAdding(true) }}>Ajouter un membre</button>}

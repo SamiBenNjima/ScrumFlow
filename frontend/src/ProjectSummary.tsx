@@ -13,7 +13,7 @@ import { board, report } from './SprintViews'
 import { amount } from './Analytics'
 import routes from '../../contracts/routes.json'
 import { timeline } from './timeline'
-import { instant } from './account'
+import { instant } from './accountApi'
 import './summary.css'
 
 const date = (day: string) => new Date(day).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
